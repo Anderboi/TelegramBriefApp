@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import confetti from "canvas-confetti";
 import CommonInfoBlock from "./brief-steps/commoninfo-block";
 import { PDFDownloadLink, PDFViewer, StyleSheet } from "@react-pdf/renderer";
@@ -15,24 +14,40 @@ import EngineeringBlock from './brief-steps/engineering-block';
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
 import { useBriefStore } from "@/lib/store/briefStore";
-import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2 } from 'lucide-react';
 
+const TOTAL_STEPS = 7;
+
+// Читаем шаг из URL только в браузере (deep-link вида /?step=5).
+// Дальше шаг живёт в состоянии: смена ?step= через history.replaceState
+// не вызывает RSC-запрос к серверу, поэтому навигация работает офлайн.
+const readStepFromUrl = (): number | null => {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("step");
+  const parsed = raw ? parseInt(raw, 10) : NaN;
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > TOTAL_STEPS + 1) {
+    return null;
+  }
+  return parsed;
+};
+
+// Подписка-заглушка: нужна только для того, чтобы отличить серверный рендер
+// (и первую гидратацию) от клиента. В отличие от useEffect + setState
+// не вызывает каскадных рендеров и не ломает правило react-hooks.
+const emptySubscribe = () => () => {};
+const useIsClient = () =>
+  useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
 const BriefMain: React.FC = () => {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  // Читаем текущий шаг из URL (по умолчанию 1)
-  const stepParam = searchParams.get("step");
-  const step = stepParam ? parseInt(stepParam, 10) : 1;
-
-  const [isHydrated, setIsHydrated] = useState(false);
+  // deep-link читаем в инициализаторе: во время гидратации компонент
+  // возвращает null (см. isHydrated), поэтому рассинхрона разметки нет.
+  const [step, setStep] = useState(() => readStepFromUrl() ?? 1);
+  const isHydrated = useIsClient();
   const store = useBriefStore();
-
-  // Решение проблемы Hydration Mismatch в Next.js
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (step > 7 && isHydrated) {
@@ -74,14 +89,23 @@ const BriefMain: React.FC = () => {
     }
   }, [step, isHydrated]);
 
-  const handleNext = (data?: any) => {
-    router.push(`?step=${step + 1}`);
+  const goToStep = (nextStep: number) => {
+    setStep(nextStep);
+    // replaceState, а НЕ router.push: URL обновляется без RSC-запроса к серверу.
+    // С router.push офлайн каждый переход превращался в MPA-перезагрузку
+    // документа с новым query, которого нет в кэше → ошибка «нет подключения».
+    if (typeof window !== "undefined") {
+      const url = nextStep > 1 ? `?step=${nextStep}` : window.location.pathname;
+      window.history.replaceState(null, "", url);
+    }
+  };
 
-   
+  const handleNext = () => {
+    goToStep(step + 1);
   };
 
   const handleBack = () => {
-    router.push(`?step=${step - 1}`);
+    goToStep(step - 1);
   };
 
   const handleReset = () => {
@@ -89,7 +113,7 @@ const BriefMain: React.FC = () => {
     if (store.resetBrief) {
       store.resetBrief();
     }
-    router.push("?step=1");
+    goToStep(1);
   };
 
   // Пока хранилище не загрузилось из localStorage (на клиенте), не рендерим форму,
@@ -116,7 +140,7 @@ const BriefMain: React.FC = () => {
 
   return (
     <>
-      <ProgressBar step={step} />
+      <ProgressBar step={step} onStepClick={goToStep} />
       {step === 1 && <CommonInfoBlock onNext={handleNext} />}
       {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
       {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}

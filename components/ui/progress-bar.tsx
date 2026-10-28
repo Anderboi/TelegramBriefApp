@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from './button';
@@ -18,16 +17,15 @@ const steps = [
 
 export const ProgressBar = ({
   step,
-  
+  onStepClick,
 }: {
   step: number;
+  onStepClick?: (step: number) => void;
 }) => {
-  const router = useRouter();
-
   const handleStepClick = (targetStep: number) => {
     // UX практика: позволяем кликать только на пройденные шаги или на один вперед
     if (targetStep <= step + 1) {
-      router.push(`?step=${targetStep}`);
+      onStepClick?.(targetStep);
     }
   };
   

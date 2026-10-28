@@ -18,19 +18,20 @@ import {
 } from "@/lib/schemas";
 
 // ─── Шрифты ──────────────────────────────────────────────────────────────────
-// Используем локальные шрифты — CDN ненадёжен в production
+// Локальные шрифты из public/fonts: CDN недоступен офлайн, а PDF должен
+// собираться без сети. Файлы попадают в precache Service Worker'а.
 Font.register({
   family: "Roboto",
   fonts: [
     {
-      src: "https://cdnjs.cloudflare.com/ajax/libs/ink/3.1.10/fonts/Roboto/roboto-regular-webfont.ttf",
+      src: "/fonts/roboto-regular.ttf",
     },
     {
-      src: "https://cdnjs.cloudflare.com/ajax/libs/ink/3.1.10/fonts/Roboto/roboto-bold-webfont.ttf",
+      src: "/fonts/roboto-bold.ttf",
       fontWeight: "bold",
     },
     {
-      src: "https://cdnjs.cloudflare.com/ajax/libs/ink/3.1.10/fonts/Roboto/roboto-black-webfont.ttf",
+      src: "/fonts/roboto-black.ttf",
       fontWeight: "ultrabold",
     },
   ],
