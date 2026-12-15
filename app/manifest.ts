@@ -1,5 +1,8 @@
-// app/manifest.ts
 import { MetadataRoute } from "next";
+
+// С output: "export" метадата-роут собирается только как статика,
+// иначе next build падает с "export const dynamic = \"force-static\" ... not configured".
+export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
