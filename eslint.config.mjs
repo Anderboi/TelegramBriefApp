@@ -1,3 +1,4 @@
+
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
@@ -10,8 +11,11 @@ const eslintConfig = [
       ".next/**",
       "out/**",
       "build/**",
+      ".claude/**",
       "next-env.d.ts",
-      // генерируются @ducanh2912/next-pwa при сборке
+      "eslint-report.json",
+
+      // Generated PWA files
       "public/sw.js",
       "public/workbox-*.js",
       "public/fallback-*.js",
