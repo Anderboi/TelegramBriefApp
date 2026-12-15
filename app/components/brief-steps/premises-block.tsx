@@ -15,6 +15,7 @@ import { useBriefStore } from "@/lib/store/briefStore";
 import AddButton from "@/components/add-button";
 import RemoveIconButton from "@/components/remove-icon-button";
 import { GripVertical } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 
 // DND-kit imports
 import {
@@ -171,15 +172,22 @@ const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
 const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
   const { premisesData, setPremisesData } = useBriefStore();
   const [options, setOptions] = useState(roomList);
+  const [initialRoomId] = useState(() => uuidv4());
 
   const form = useForm<PremisesFormValues>({
     resolver: zodResolver(PremisesSchema),
     mode: "onBlur",
     defaultValues: {
-      rooms:
-        premisesData && premisesData.rooms && premisesData.rooms.length > 0
-          ? premisesData.rooms
-          : [{ name: "", order: 1, type: undefined }],
+      rooms: premisesData?.rooms?.length
+        ? premisesData.rooms
+        : [
+            {
+              roomId: initialRoomId,
+              name: "",
+              order: 1,
+              type: undefined,
+            },
+          ],
     },
   });
 
@@ -287,6 +295,7 @@ const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
             <AddButton
               onClick={() =>
                 append({
+                  roomId: uuidv4(),
                   name: "",
                   order: roomFields.length + 1,
                   type: undefined,

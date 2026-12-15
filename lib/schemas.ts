@@ -1,4 +1,4 @@
-import { isValidPhoneNumber } from 'react-phone-number-input';
+import { isValidPhoneNumber } from "react-phone-number-input";
 import { z } from "zod";
 
 // ? Общие данные
@@ -9,7 +9,12 @@ export const CommonDataSchema = z.object({
   email: z
     .string()
     .email("Напишите email куда будет приходить информация по проекту"),
-  phone: z.string().refine((value)=> isValidPhoneNumber(value),{message: 'Напишите корректный номер телефона'}).optional(),
+  phone: z
+    .string()
+    .refine((value) => isValidPhoneNumber(value), {
+      message: "Напишите корректный номер телефона",
+    })
+    .optional(),
   address: z.string().min(1, "Введите адрес"),
   area: z.coerce.number().min(1, "Введите площадь"),
   contractNumber: z.string().optional(),
@@ -45,18 +50,29 @@ export type Equipment = z.infer<typeof EquipmentSchema>;
 
 // ? Помещение
 export const PremiseSchema = z.object({
+  roomId: z.string().uuid(),
   name: z.string().min(1, "Необходимо указать название"),
   order: z.coerce.number(),
   area: z.coerce.number().optional(),
   type: RoomTypeEnum.optional(),
   equipment: z.array(EquipmentSchema).optional(),
 });
+
 export type Premise = z.infer<typeof PremiseSchema>;
 
-// ? Помещения
 export const PremisesSchema = z.object({
-  rooms: z.array(PremiseSchema).min(1, "Добавьте хотя бы одно помещение"),
+  rooms: z
+    .array(PremiseSchema)
+    .min(1, "Добавьте хотя бы одно помещение")
+    .refine(
+      (rooms) =>
+        new Set(rooms.map((room) => room.roomId)).size === rooms.length,
+      {
+        message: "Обнаружены повторяющиеся идентификаторы помещений",
+      },
+    ),
 });
+
 export type PremisesFormValues = z.infer<typeof PremisesSchema>;
 
 // Схема для блока наполнения помещений
@@ -66,7 +82,7 @@ export const EquipmentBlockSchema = z.object({
       room_id: z.string(),
       room_name: z.string(),
       equipment: z.array(EquipmentSchema),
-    })
+    }),
   ),
 });
 export type EquipmentBlockFormValues = z.infer<typeof EquipmentBlockSchema>;
@@ -114,23 +130,28 @@ export const equipmentTemplates = {
     { name: "Комод", category: "Мебель" },
     { name: "Стиральная машина", category: "Бытовая техника" },
     { name: "Сушильная машина", category: "Бытовая техника" },
-
   ],
 };
 
 //? Тип для кэша
-type EquipmentSuggestionsCache = Map<string, typeof equipmentTemplates[keyof typeof equipmentTemplates]>;
+type EquipmentSuggestionsCache = Map<
+  string,
+  (typeof equipmentTemplates)[keyof typeof equipmentTemplates]
+>;
 
 //? Интерфейс для расширения функции
 interface GetMemoizedEquipmentSuggestions {
-  (roomName: string, roomType?: RoomType): typeof equipmentTemplates[keyof typeof equipmentTemplates];
+  (
+    roomName: string,
+    roomType?: RoomType,
+  ): (typeof equipmentTemplates)[keyof typeof equipmentTemplates];
   cache: EquipmentSuggestionsCache;
 }
 
 //? Функция для получения предложений оборудования
 export const getEquipmentSuggestions = (
   roomName: string,
-  roomType?: RoomType
+  roomType?: RoomType,
 ) => {
   const name = roomName.toLowerCase();
 
@@ -144,19 +165,23 @@ export const getEquipmentSuggestions = (
     if (name.includes("спальн")) return equipmentTemplates.bedroom;
     return equipmentTemplates.living;
   }
- if (roomType === "utility") return equipmentTemplates.default;
+  if (roomType === "utility") return equipmentTemplates.default;
   if (roomType === "technical") return equipmentTemplates.default;
 
   // Проверка по названию помещения (если тип не указан)
   if (name.includes("кухн")) return equipmentTemplates.kitchen;
- if (
+  if (
     name.includes("ванн") ||
     name.includes("санузел") ||
     name.includes("с/у") ||
     name.includes("сан")
   )
     return equipmentTemplates.bathroom;
-  if (name.includes("гостин") || name.includes("зал") || name.includes("кабинет"))
+  if (
+    name.includes("гостин") ||
+    name.includes("зал") ||
+    name.includes("кабинет")
+  )
     return equipmentTemplates.living;
   if (name.includes("спальн") || name.includes("детск"))
     return equipmentTemplates.bedroom;
@@ -164,28 +189,30 @@ export const getEquipmentSuggestions = (
 };
 
 //? Мемоизированная версия функции для получения предложений оборудования
-export const getMemoizedEquipmentSuggestions: GetMemoizedEquipmentSuggestions = (
-  roomName: string,
-  roomType?: RoomType
-): typeof equipmentTemplates[keyof typeof equipmentTemplates] => {
-  // Создаем уникальный ключ для кэширования
-  const cacheKey = `${roomName}_${roomType || 'undefined'}`;
-  
-  // Простой кэш в памяти
-  if (!getMemoizedEquipmentSuggestions.cache) {
-    getMemoizedEquipmentSuggestions.cache = new Map() as EquipmentSuggestionsCache;
-  }
-  
-  const cachedResult = getMemoizedEquipmentSuggestions.cache.get(cacheKey);
-  if (cachedResult) {
-    return cachedResult;
- }
-  
-  const result = getEquipmentSuggestions(roomName, roomType);
-  getMemoizedEquipmentSuggestions.cache.set(cacheKey, result);
-  
-  return result;
-};
+export const getMemoizedEquipmentSuggestions: GetMemoizedEquipmentSuggestions =
+  (
+    roomName: string,
+    roomType?: RoomType,
+  ): (typeof equipmentTemplates)[keyof typeof equipmentTemplates] => {
+    // Создаем уникальный ключ для кэширования
+    const cacheKey = `${roomName}_${roomType || "undefined"}`;
+
+    // Простой кэш в памяти
+    if (!getMemoizedEquipmentSuggestions.cache) {
+      getMemoizedEquipmentSuggestions.cache =
+        new Map() as EquipmentSuggestionsCache;
+    }
+
+    const cachedResult = getMemoizedEquipmentSuggestions.cache.get(cacheKey);
+    if (cachedResult) {
+      return cachedResult;
+    }
+
+    const result = getEquipmentSuggestions(roomName, roomType);
+    getMemoizedEquipmentSuggestions.cache.set(cacheKey, result);
+
+    return result;
+  };
 
 // Инициализируем кэш
 getMemoizedEquipmentSuggestions.cache = new Map() as EquipmentSuggestionsCache;
@@ -207,7 +234,7 @@ export const ResidentsSchema = z.object({
           .positive("Рост должен быть положительным")
           .lte(250, "Рост не может быть больше 250 см"),
         gender: z.string(),
-      })
+      }),
     )
     .min(1, "Должен быть хотя бы один взрослый"),
   children: z.array(
@@ -216,7 +243,7 @@ export const ResidentsSchema = z.object({
         .number({ invalid_type_error: "Введите возраст числом" })
         .positive("Возраст должен быть положительным")
         .lte(18, "Возраст должен быть меньше 18 лет"),
-    })
+    }),
   ),
   hobbies: z.string().optional(),
   healthIssues: z.string().optional(),
@@ -234,7 +261,7 @@ export const ConstructionInfoSchema = z.object({
         material: z.string(),
         rooms: z.array(z.string()),
       })
-      .optional()
+      .optional(),
   ),
   ceiling: z.array(
     z
@@ -243,7 +270,7 @@ export const ConstructionInfoSchema = z.object({
         material: z.string(),
         rooms: z.array(z.string()),
       })
-      .optional()
+      .optional(),
   ),
   walls: z.array(
     z
@@ -252,7 +279,7 @@ export const ConstructionInfoSchema = z.object({
         material: z.string(),
         rooms: z.array(z.string()),
       })
-      .optional()
+      .optional(),
   ),
 });
 export type ConstructionFormValues = z.infer<typeof ConstructionInfoSchema>;
@@ -281,7 +308,7 @@ export const EngineeringSystemsSchema = z.object({
         id: z.coerce.number(),
         system: z.string(),
         rooms: z.array(z.string()),
-      })
+      }),
     )
     .optional(),
   warmFloorRooms: z
@@ -290,7 +317,7 @@ export const EngineeringSystemsSchema = z.object({
         id: z.coerce.number(),
         system: z.string(),
         rooms: z.array(z.string()),
-      })
+      }),
     )
     .optional(),
   conditioningSystem: z
@@ -299,7 +326,7 @@ export const EngineeringSystemsSchema = z.object({
         id: z.coerce.number(),
         system: z.string(),
         rooms: z.array(z.string()),
-      })
+      }),
     )
     .optional(),
   purificationSystem: z
@@ -308,7 +335,7 @@ export const EngineeringSystemsSchema = z.object({
         id: z.coerce.number(),
         system: z.string(),
         rooms: z.array(z.string()),
-      })
+      }),
     )
     .optional(),
   electricSystem: z
@@ -317,7 +344,7 @@ export const EngineeringSystemsSchema = z.object({
         id: z.coerce.number(),
         system: z.string(),
         rooms: z.array(z.string()),
-      })
+      }),
     )
     .optional(),
 });
@@ -335,5 +362,3 @@ export type SystemRecord = {
   type: SystemType;
   rooms: string[];
 };
-
-

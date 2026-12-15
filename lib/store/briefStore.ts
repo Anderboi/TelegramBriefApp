@@ -9,6 +9,7 @@ import {
   EquipmentBlockFormValues,
   EngineeringSystemsType,
 } from "@/lib/schemas";
+import { BRIEF_STORAGE_VERSION, migrateBriefState } from "./migrations";
 
 interface BriefState {
   // Данные формы
@@ -77,6 +78,9 @@ export const useBriefStore = create<BriefState>()(
     }),
     {
       name: "brief-storage",
+      version: BRIEF_STORAGE_VERSION,
+      migrate: (persistedState, version) =>
+        migrateBriefState(persistedState, version) as BriefState,
     },
   ),
 );
