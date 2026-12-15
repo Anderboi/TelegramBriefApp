@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
 
@@ -36,6 +37,7 @@ interface EngineeringFormProps {
 }
 
 type CategoryKey = keyof EngineeringSystemsType;
+type EngineeringItem = NonNullable<EngineeringSystemsType[CategoryKey]>[number];
 
 // Добавлен optionKey для связи со справочником ENGINEERING_OPTIONS
 const categories: {
@@ -97,6 +99,12 @@ export default function EngineeringBlock({
     mode: "onChange",
   });
 
+  const [heatingSystem, warmFloorRooms, conditioningSystem, purificationSystem, electricSystem] = useWatch({
+    control: form.control,
+    name: ["heatingSystem", "warmFloorRooms", "conditioningSystem", "purificationSystem", "electricSystem"] as const,
+  });
+  const watchedSections = { heatingSystem, warmFloorRooms, conditioningSystem, purificationSystem, electricSystem };
+
   type PanelState =
     | { mode: "edit"; data: EditingState }
     | { mode: "guide"; category: CategoryKey }
@@ -147,7 +155,7 @@ export default function EngineeringBlock({
     });
   };
 
-  const handleEdit = (category: CategoryKey, item: any) => {
+  const handleEdit = (category: CategoryKey, item: EngineeringItem) => {
     setEditing({
       category,
       id: item.id,
@@ -161,7 +169,7 @@ export default function EngineeringBlock({
     const currentItems = form.getValues(category) || [];
     form.setValue(
       category,
-      currentItems.filter((item: any) => item.id !== id),
+      currentItems.filter((item) => item.id !== id),
       { shouldDirty: true },
     );
   };
@@ -199,14 +207,16 @@ export default function EngineeringBlock({
   };
 
   const isAllSelected =
-    editing?.rooms.length === availableRooms.length &&
-    availableRooms.length > 0;
+    availableRooms.length > 0 &&
+    availableRooms.every((room) => editing?.rooms.includes(room.roomId));
 
   const toggleAllRooms = () => {
     if (!editing) return;
     setEditing({
       ...editing,
-      rooms: isAllSelected ? [] : availableRooms.map((r) => r.name),
+      rooms: isAllSelected
+        ? editing.rooms.filter((ref) => !availableRooms.some((r) => r.roomId === ref))
+        : [...new Set([...editing.rooms, ...availableRooms.map((r) => r.roomId)])],
     });
   };
 
@@ -239,7 +249,7 @@ export default function EngineeringBlock({
           ) : (
             <Accordion type="multiple" className="w-full space-y-2">
               {categories.map((cat) => {
-                const currentItems = form.watch(cat.key) || [];
+                const currentItems = watchedSections[cat.key] || [];
 
                 return (
                   <AccordionItem
@@ -274,7 +284,7 @@ export default function EngineeringBlock({
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-1 leading-snug">
                                   {item.rooms.length > 0
-                                    ? item.rooms.join(", ")
+                                    ? item.rooms.map((ref) => formatRoomReference(ref, availableRooms)).join(", ")
                                     : "Помещения не выбраны"}
                                 </p>
                               </div>
@@ -419,18 +429,33 @@ export default function EngineeringBlock({
                     </Button>
                   </div>
 
+                  {editing.rooms.filter((ref) => !availableRooms.some((room) => room.roomId === ref)).length > 0 && (
+                    <div className="space-y-2 rounded-md border p-3 text-sm">
+                      <p>Есть прежние связи, которые требуют уточнения. Выберите нужные помещения ниже, затем подтвердите удаление старой связи.</p>
+                      {[...new Set(editing.rooms.filter((ref) => !availableRooms.some((room) => room.roomId === ref)))].map((ref) => (
+                        <div key={ref} className="flex flex-wrap items-center gap-2">
+                          <span>{formatRoomReference(ref, availableRooms)}</span>
+                          <Button type="button" variant="outline" size="sm" onClick={() => {
+                            if (window.confirm("Удалить эту прежнюю связь? Само пожелание сохранится.")) {
+                              setEditing({ ...editing, rooms: editing.rooms.filter((value) => value !== ref) });
+                            }
+                          }}>Убрать старую связь</Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {availableRooms.map((room) => {
-                      const isSelected = editing?.rooms.includes(room.name);
+                      const isSelected = editing?.rooms.includes(room.roomId);
                       return (
                         <Button
-                          key={room.name}
+                          key={room.roomId}
                           type="button"
                           variant={isSelected ? "default" : "outline"}
                           className="rounded-xl min-h-[36px] px-3 transition-colors text-sm"
-                          onClick={() => toggleRoom(room.name)}
+                          onClick={() => toggleRoom(room.roomId)}
                         >
-                          {room.name}
+                          {roomLabel(room)}
                         </Button>
                       );
                     })}

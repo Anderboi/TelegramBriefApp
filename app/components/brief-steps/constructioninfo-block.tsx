@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
 
@@ -33,6 +34,7 @@ interface ConstructionFormProps {
 }
 
 type ConstructionCategory = keyof ConstructionFormValues;
+type ConstructionItem = NonNullable<ConstructionFormValues[ConstructionCategory][number]>;
 
 
 interface EditingState {
@@ -57,6 +59,12 @@ export default function ConstructionInfoBlock({
     defaultValues: constructionData || { floor: [], ceiling: [], walls: [] },
     mode: "onChange",
   });
+
+  const [floor, ceiling, walls] = useWatch({
+    control: form.control,
+    name: ["floor", "ceiling", "walls"] as const,
+  });
+  const watchedSections = { floor, ceiling, walls };
 
   type PanelState =
     | { mode: "edit"; data: EditingState }
@@ -105,7 +113,7 @@ export default function ConstructionInfoBlock({
   const handleEdit = (
     category: ConstructionCategory,
     index: number,
-    item: any,
+    item: ConstructionItem,
   ) => {
     setEditing({
       category,
@@ -156,14 +164,16 @@ export default function ConstructionInfoBlock({
 
   // --- ЛОГИКА ДЛЯ ВЫБОРА ВСЕХ КОМНАТ ---
   const isAllSelected =
-    editing?.rooms.length === availableRooms.length &&
-    availableRooms.length > 0;
+    availableRooms.length > 0 &&
+    availableRooms.every((room) => editing?.rooms.includes(room.roomId));
 
   const toggleAllRooms = () => {
     if (!editing) return;
     setEditing({
       ...editing,
-      rooms: isAllSelected ? [] : availableRooms.map((r) => r.name),
+      rooms: isAllSelected
+        ? editing.rooms.filter((ref) => !availableRooms.some((r) => r.roomId === ref))
+        : [...new Set([...editing.rooms, ...availableRooms.map((r) => r.roomId)])],
     });
   };
 
@@ -206,7 +216,7 @@ export default function ConstructionInfoBlock({
           ) : (
             <Accordion type="multiple" className="w-full space-y-2">
               {CONSTRUCTION_SECTIONS.map((section) => {
-                const items = form.watch(section.key) || [];
+                const items = watchedSections[section.key] || [];
                 return (
                   <AccordionItem
                     value={section.key}
@@ -226,7 +236,7 @@ export default function ConstructionInfoBlock({
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="pt-2 pb-4 space-y-4">
-                      {items.map((item: any, idx: number) => (
+                      {items.map((item, idx) => item ? (
                         <div
                           key={idx}
                           className="flex items-start justify-between p-3 rounded-xl bg-secondary/20 border gap-3"
@@ -237,7 +247,7 @@ export default function ConstructionInfoBlock({
                             </p>
                             <p className="text-xs text-muted-foreground mt-1 leading-snug">
                               {item.rooms?.length > 0
-                                ? item.rooms.join(", ")
+                                ? item.rooms.map((ref) => formatRoomReference(ref, availableRooms)).join(", ")
                                 : "Помещения не выбраны"}
                             </p>
                           </div>
@@ -262,7 +272,7 @@ export default function ConstructionInfoBlock({
                             </Button>
                           </div>
                         </div>
-                      ))}
+                      ) : null)}
 
                       <Button
                         type="button"
@@ -376,20 +386,35 @@ export default function ConstructionInfoBlock({
                     </Button>
                   </div>
 
+                  {editing.rooms.filter((ref) => !availableRooms.some((room) => room.roomId === ref)).length > 0 && (
+                    <div className="space-y-2 rounded-md border p-3 text-sm">
+                      <p>Есть прежние связи, которые требуют уточнения. Выберите нужные помещения ниже, затем подтвердите удаление старой связи.</p>
+                      {[...new Set(editing.rooms.filter((ref) => !availableRooms.some((room) => room.roomId === ref)))].map((ref) => (
+                        <div key={ref} className="flex flex-wrap items-center gap-2">
+                          <span>{formatRoomReference(ref, availableRooms)}</span>
+                          <Button type="button" variant="outline" size="sm" onClick={() => {
+                            if (window.confirm("Удалить эту прежнюю связь? Само пожелание сохранится.")) {
+                              setEditing({ ...editing, rooms: editing.rooms.filter((value) => value !== ref) });
+                            }
+                          }}>Убрать старую связь</Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {availableRooms.map((room) => (
                       <Button
-                        key={room.name}
+                        key={room.roomId}
                         type="button"
                         variant={
-                          editing?.rooms.includes(room.name)
+                          editing?.rooms.includes(room.roomId)
                             ? "default"
                             : "outline"
                         }
                         className="rounded-xl min-h-[36px] px-3 text-sm"
-                        onClick={() => toggleRoom(room.name)}
+                        onClick={() => toggleRoom(room.roomId)}
                       >
-                        {room.name}
+                        {roomLabel(room)}
                       </Button>
                     ))}
                   </div>

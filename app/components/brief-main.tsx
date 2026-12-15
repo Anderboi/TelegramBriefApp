@@ -122,6 +122,34 @@ const BriefMain: React.FC = () => {
     return null; // или лоадер <div className="spinner">Загрузка...</div>
   }
 
+  // If a legacy draft failed migration, do not mount editable forms:
+  // the next write could otherwise replace the original stored answers.
+  if (!useBriefStore.persist?.hasHydrated()) {
+    const downloadBackup = () => {
+      try {
+        const raw = window.localStorage.getItem("brief-storage");
+        if (!raw) return;
+        const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "brief-storage-backup.json";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        window.alert("Не удалось прочитать локальное хранилище. Проверьте настройки браузера.");
+      }
+    };
+
+    return (
+      <div role="alert" className="space-y-4 py-8">
+        <h2 className="text-xl font-semibold">Не удалось загрузить черновик</h2>
+        <p>Чтобы не потерять ответы, редактирование остановлено. Попробуйте обновить страницу или сохраните резервную копию, если она доступна.</p>
+        <p className="text-sm text-muted-foreground">Копия может содержать личные данные. Храните её в безопасном месте.</p>
+        <Button type="button" onClick={downloadBackup}>Сохранить резервную копию</Button>
+      </div>
+    );
+  }
+
   const styles = StyleSheet.create({
     downloadButton: {
       backgroundColor: "tomato",

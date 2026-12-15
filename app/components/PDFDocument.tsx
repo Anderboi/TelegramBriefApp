@@ -1,4 +1,5 @@
 import React from "react";
+import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import {
   Document,
   Page,
@@ -356,9 +357,11 @@ const MaterialRow = ({
 const EngineeringCategory = ({
   title,
   items,
+  premisesData,
 }: {
   title: string;
   items?: EngineeringItem[];
+  premisesData?: PremisesFormValues;
 }) => (
   <View style={S.materialGroup}>
     <Text style={S.materialGroupTitle}>{title.toUpperCase()}</Text>
@@ -369,7 +372,7 @@ const EngineeringCategory = ({
         <View key={idx} style={S.materialItem}>
           <Text style={S.materialType}>{item.system ?? "—"}</Text>
           <Text style={S.materialRooms}>
-            {item.rooms?.length ? item.rooms.join(", ") : "Все помещения"}
+            {getRoomNamesByIds(item.rooms ?? [], premisesData)}
           </Text>
         </View>
       ))
@@ -445,18 +448,8 @@ function getRoomNamesByIds(
   roomIds: string[],
   premisesData?: PremisesFormValues,
 ): string {
-  if (!premisesData?.rooms || !roomIds?.length) return "—";
-
-  // Маппинг id → name по индексу (room-0, room-1, ...)
-  const roomMap = new Map(
-    premisesData.rooms.map((room, index) => [`room-${index}`, room.name]),
-  );
-
-  const names = roomIds
-    .map((id) => roomMap.get(id))
-    .filter(Boolean) as string[];
-
-  return names.length ? names.join(", ") : "—";
+  if (!roomIds.length) return "Помещения не указаны";
+  return roomIds.map((ref) => formatRoomReference(ref, premisesData?.rooms ?? [])).join(", ");
 }
 
 // ─── Документ ────────────────────────────────────────────────────────────────
@@ -811,8 +804,8 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           </View>
 
           <View>
-            {equipmentData.rooms.map((room, roomIdx) => (
-              <View key={roomIdx} style={{ marginBottom: 16 }} wrap={false}>
+            {equipmentData.rooms.map((room) => (
+              <View key={room.room_id} style={{ marginBottom: 16 }}>
                 {/* Заголовок комнаты */}
                 <View
                   style={{
@@ -829,7 +822,10 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
                       color: T.black,
                     }}
                   >
-                    {room.room_name}
+                    {(() => {
+                      const activeRoom = premisesData?.rooms.find((item) => item.roomId === room.room_id);
+                      return activeRoom ? roomLabel(activeRoom) : `Требуется уточнить: ${room.room_name}`;
+                    })()}
                   </Text>
                 </View>
 
@@ -898,22 +894,27 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           </View>
 
           <EngineeringCategory
+            premisesData={premisesData}
             title="Отопление"
             items={engineeringData.heatingSystem}
           />
           <EngineeringCategory
+            premisesData={premisesData}
             title="Тёплый пол"
             items={engineeringData.warmFloorRooms}
           />
           <EngineeringCategory
+            premisesData={premisesData}
             title="Кондиционирование и вентиляция"
             items={engineeringData.conditioningSystem}
           />
           <EngineeringCategory
+            premisesData={premisesData}
             title="Водоочистка и водоснабжение"
             items={engineeringData.purificationSystem}
           />
           <EngineeringCategory
+            premisesData={premisesData}
             title="Электрооборудование и умный дом"
             items={engineeringData.electricSystem}
           />

@@ -1,12 +1,8 @@
-export const optionsMaker = (data: string[]) => {
-  let newOptions: Option[] = [];
-
-  data.map((item) => {
-    newOptions.push({ label: item, value: item });
-  });
-
-  return newOptions;
-};
+export const optionsMaker = (data: string[]): Option[] =>
+  data.map((item) => ({
+    label: item,
+    value: item,
+  }));
 
 export type Option = {
   value: string;

@@ -10,6 +10,7 @@ import {
   EngineeringSystemsType,
 } from "@/lib/schemas";
 import { BRIEF_STORAGE_VERSION, migrateBriefState } from "./migrations";
+import { reconcileRoomLinks, syncEquipmentRooms } from "@/lib/room-links";
 
 interface BriefState {
   // Данные формы
@@ -28,21 +29,10 @@ interface BriefState {
   setDemolitionData: (data: DemolitionType) => void;
   setConstructionData: (data: ConstructionFormValues) => void;
   setEquipmentData: (data: EquipmentBlockFormValues) => void;
-  setEngineeringData: (data: any) => void;
+  setEngineeringData: (data: EngineeringSystemsType) => void;
 
   resetBrief: () => void;
 }
-
-// Ключи для localStorage
-const STORAGE_KEYS = {
-  COMMON: "commonInfoBlockData",
-  RESIDENTS: "residentsData",
-  PREMISES: "premisesData",
-  DEMOLITION: "demolitionData",
-  CONSTRUCTION: "constructionData",
-  EQUIPMENT: "equipmentData",
-  ENGINEERING: "engineeringData",
-};
 
 export const useBriefStore = create<BriefState>()(
   persist(
@@ -59,10 +49,12 @@ export const useBriefStore = create<BriefState>()(
       // Методы для обновления данных
       setCommonData: (data) => set({ commonData: data }),
       setResidentsData: (data) => set({ residentsData: data }),
-      setPremisesData: (data) => set({ premisesData: data }),
+      setPremisesData: (data) => set((state) => reconcileRoomLinks(state, data)),
       setDemolitionData: (data) => set({ demolitionData: data }),
       setConstructionData: (data) => set({ constructionData: data }),
-      setEquipmentData: (data) => set({ equipmentData: data }),
+      setEquipmentData: (data) => set((state) => ({
+        equipmentData: syncEquipmentRooms(data, state.premisesData?.rooms ?? []),
+      })),
       setEngineeringData: (data) => set({ engineeringData: data }),
 
       resetBrief: () =>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, useWatch } from "react-hook-form";
+import { v4 as uuidv4 } from "uuid";
+import { assignUnresolvedEquipment, roomLabel, syncEquipmentRooms } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Settings2, Trash2, Plus, Minus } from "lucide-react";
@@ -22,7 +24,7 @@ import BriefBlockMain from "@/components/ui/brief-block-main";
 import BottomButtonBlock from "@/components/ui/bottom-button-block";
 import { ResponsivePanel } from "@/components/responsive-panel";
 
-import { EquipmentBlockFormValues, EquipmentBlockSchema } from "@/lib/schemas";
+import { EquipmentBlockFormValues, EquipmentBlockSchema, type Equipment } from "@/lib/schemas";
 import { useBriefStore } from "@/lib/store/briefStore";
 
 // 1. Категории и умные шаблоны
@@ -77,17 +79,10 @@ export default function EquipmentBlock({
 }: EquipmentBlockProps) {
   const { equipmentData, setEquipmentData, premisesData } = useBriefStore();
 
-  const defaultValues = useMemo(() => {
-    if (equipmentData?.rooms?.length) return equipmentData;
-    return {
-      rooms:
-        premisesData?.rooms?.map((room, index) => ({
-          room_id: `room-${index}`,
-          room_name: room.name,
-          equipment: [],
-        })) || [],
-    };
-  }, [equipmentData, premisesData]);
+  const defaultValues = useMemo(
+    () => syncEquipmentRooms(equipmentData, premisesData?.rooms ?? []),
+    [equipmentData, premisesData],
+  );
 
   const form = useForm<EquipmentBlockFormValues>({
     resolver: zodResolver(EquipmentBlockSchema),
@@ -95,12 +90,23 @@ export default function EquipmentBlock({
     mode: "onChange",
   });
 
-  const { fields: roomsFields } = useFieldArray({
+  const { fields: roomsFields, replace: replaceRooms } = useFieldArray({
     control: form.control,
     name: "rooms",
   });
 
   const [editing, setEditing] = useState<EditingState | null>(null);
+
+  const reassignGroup = (sourceId: string, targetId: string) => {
+    if (!targetId || !window.confirm("Перенести все предметы в выбранное помещение?")) return;
+    try {
+      const next = assignUnresolvedEquipment(form.getValues(), sourceId, targetId, premisesData?.rooms ?? []);
+      replaceRooms(next.rooms);
+      toast.success("Предметы перенесены. Нажмите «Далее», чтобы сохранить раздел.");
+    } catch {
+      toast.error("Не удалось перенести предметы. Данные не изменены.");
+    }
+  };
 
   // --- ЛОГИКА БЫСТРОГО ДОБАВЛЕНИЯ ---
   const handleQuickAdd = (
@@ -114,21 +120,23 @@ export default function EquipmentBlock({
 
     // Ищем, есть ли уже такой предмет
     const existingItemIndex = currentEquipment.findIndex(
-      (eq: any) => eq.name === templateName,
+      (eq) => eq.name === templateName,
     );
 
     if (existingItemIndex >= 0) {
       // Если есть - просто плюсуем количество
-      const updatedEquipment = [...currentEquipment];
-      updatedEquipment[existingItemIndex].quantity =
-        (updatedEquipment[existingItemIndex].quantity || 1) + 1;
+      const updatedEquipment = currentEquipment.map((item, index) =>
+        index === existingItemIndex
+          ? { ...item, quantity: (item.quantity ?? 1) + 1 }
+          : item,
+      );
       form.setValue(`rooms.${roomIndex}.equipment`, updatedEquipment, {
         shouldDirty: true,
       });
     } else {
       // Если нет - добавляем новый
       const newItem = {
-        id: Date.now().toString(),
+        id: uuidv4(),
         room_id: roomId,
         name: templateName,
         category: templateCategory,
@@ -147,7 +155,7 @@ export default function EquipmentBlock({
     setEditing({
       roomId,
       roomIndex,
-      id: Date.now().toString(),
+      id: uuidv4(),
       name: "",
       category: "Другое",
       quantity: 1,
@@ -159,7 +167,7 @@ export default function EquipmentBlock({
     });
   };
 
-  const handleEdit = (roomId: string, roomIndex: number, item: any) => {
+  const handleEdit = (roomId: string, roomIndex: number, item: Equipment) => {
     setEditing({
       roomId,
       roomIndex,
@@ -180,7 +188,7 @@ export default function EquipmentBlock({
       form.getValues(`rooms.${roomIndex}.equipment`) || [];
     form.setValue(
       `rooms.${roomIndex}.equipment`,
-      currentEquipment.filter((eq: any) => eq.id !== equipmentId),
+      currentEquipment.filter((eq) => eq.id !== equipmentId),
       { shouldDirty: true },
     );
   };
@@ -193,6 +201,7 @@ export default function EquipmentBlock({
       form.getValues(`rooms.${roomIndex}.equipment`) || [];
 
     const newItem = {
+      ...currentEquipment.find((item) => item.id === editing.id),
       id: editing.id,
       name: editing.name.trim(),
       room_id: roomId,
@@ -215,7 +224,7 @@ export default function EquipmentBlock({
     } else {
       form.setValue(
         `rooms.${roomIndex}.equipment`,
-        currentEquipment.map((eq: any) =>
+        currentEquipment.map((eq) =>
           eq.id === editing.id ? newItem : eq,
         ),
         { shouldDirty: true },
@@ -230,14 +239,14 @@ export default function EquipmentBlock({
         setEquipmentData(data);
         toast.success("Наполнение сохранено");
         onNext();
-      } catch (error) {
+      } catch {
         toast.error("Ошибка при сохранении данных");
       }
     },
     [setEquipmentData, onNext],
   );
 
-  const watchRooms = form.watch("rooms");
+  const watchRooms = useWatch({ control: form.control, name: "rooms" }) ?? [];
 
   return (
     <Form {...form}>
@@ -256,17 +265,18 @@ export default function EquipmentBlock({
             <Accordion type="multiple" className="w-full space-y-2">
               {roomsFields.map((roomField, index) => {
                 const currentRoom = watchRooms[index];
-                const equipmentList = currentRoom?.equipment || [];
+                if (!currentRoom) return null;
+                const equipmentList = currentRoom.equipment || [];
+                const activeRoom = premisesData?.rooms.find((room) => room.roomId === currentRoom.room_id);
 
                 // Группируем предметы по категориям
                 const groupedEquipment = equipmentList.reduce(
-                  (acc: any, curr: any) => {
+                  (acc, curr) => {
                     const cat = curr.category || "Другое";
-                    if (!acc[cat]) acc[cat] = [];
-                    acc[cat].push(curr);
+                    acc.set(cat, [...(acc.get(cat) ?? []), curr]);
                     return acc;
                   },
-                  {},
+                  new Map<string, Equipment[]>(),
                 );
 
                 return (
@@ -278,12 +288,12 @@ export default function EquipmentBlock({
                     <AccordionTrigger className="hover:no-underline py-4">
                       <div className="flex items-center justify-between w-full pr-4">
                         <span className="font-semibold text-left">
-                          {currentRoom.room_name}
+                          {activeRoom ? roomLabel(activeRoom) : `Требуется уточнить: ${currentRoom.room_name}`}
                         </span>
                         {equipmentList.length > 0 && (
                           <span className="text-xs bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full ml-2">
                             {equipmentList.reduce(
-                              (acc: number, curr: any) =>
+                              (acc, curr) =>
                                 acc + (curr.quantity || 1),
                               0,
                             )}{" "}
@@ -295,16 +305,16 @@ export default function EquipmentBlock({
 
                     <AccordionContent className="pt-2 pb-4 space-y-6">
                       {/* ОТОБРАЖЕНИЕ СГРУППИРОВАННЫХ ПРЕДМЕТОВ */}
-                      {Object.keys(groupedEquipment).length > 0 && (
+                      {groupedEquipment.size > 0 && (
                         <div className="space-y-5">
-                          {Object.entries(groupedEquipment).map(
-                            ([categoryName, items]: [string, any]) => (
+                          {Array.from(groupedEquipment.entries()).map(
+                            ([categoryName, items]) => (
                               <div key={categoryName} className="space-y-2">
                                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">
                                   {categoryName}
                                 </h4>
                                 <div className="space-y-2">
-                                  {items.map((item: any) => (
+                                  {items.map((item) => (
                                     <div
                                       key={item.id}
                                       className="flex items-start justify-between p-3 rounded-xl bg-secondary/20 border gap-3"
@@ -314,7 +324,7 @@ export default function EquipmentBlock({
                                           <p className="font-medium text-sm truncate">
                                             {item.name}
                                           </p>
-                                          {item.quantity > 1 && (
+                                          {(item.quantity ?? 1) > 1 && (
                                             <span className="text-xs bg-secondary px-1.5 py-0.5 rounded text-muted-foreground whitespace-nowrap">
                                               × {item.quantity} шт.
                                             </span>
@@ -368,7 +378,16 @@ export default function EquipmentBlock({
 
                       <hr className="border-border" />
 
-                      {/* БЛОК БЫСТРОГО ДОБАВЛЕНИЯ И НОВОГО ПРЕДМЕТА */}
+                      {!activeRoom ? (
+                        <div className="space-y-2 rounded-md border p-3 text-sm">
+                          <p>Эти предметы сохранены, но их помещение необходимо уточнить.</p>
+                          <Label htmlFor={`reassign-${roomField.id}`}>Перенести все предметы</Label>
+                          <select id={`reassign-${roomField.id}`} className="w-full rounded-md border bg-background p-2 text-base" value="" onChange={(event) => reassignGroup(currentRoom.room_id, event.target.value)}>
+                            <option value="">Выберите помещение</option>
+                            {(premisesData?.rooms ?? []).map((room) => <option key={room.roomId} value={room.roomId}>{roomLabel(room)}</option>)}
+                          </select>
+                        </div>
+                      ) : (
                       <div className="space-y-3">
                         <Label className="text-xs text-muted-foreground">
                           Быстрое добавление (кликните, чтобы добавить +1)
@@ -408,6 +427,7 @@ export default function EquipmentBlock({
                           Добавить свой предмет / Указать детали
                         </Button>
                       </div>
+                      )}
                     </AccordionContent>
                   </AccordionItem>
                 );

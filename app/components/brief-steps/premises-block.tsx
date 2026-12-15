@@ -28,7 +28,6 @@ import {
   DragEndEvent,
 } from "@dnd-kit/core";
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
@@ -152,7 +151,7 @@ const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
               <StyledSelect
                 placeholder="Помещение..."
                 options={options}
-                onChange={(val: any) => handleRoomNameChange(val, index)}
+                onChange={(val) => handleRoomNameChange(val, index)}
                 value={
                   options.find((option) => option.value === field.value) || null
                 }
@@ -171,7 +170,13 @@ const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
 
 const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
   const { premisesData, setPremisesData } = useBriefStore();
-  const [options, setOptions] = useState(roomList);
+  const [options, setOptions] = useState(() => {
+    const values = new Map(roomList.map((option) => [option.value, option]));
+    for (const room of premisesData?.rooms ?? []) {
+      if (!values.has(room.name)) values.set(room.name, { value: room.name, label: room.name });
+    }
+    return [...values.values()];
+  });
   const [initialRoomId] = useState(() => uuidv4());
 
   const form = useForm<PremisesFormValues>({
@@ -215,6 +220,7 @@ const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
     if (over && active.id !== over.id) {
       const oldIndex = roomFields.findIndex((item) => item.id === active.id);
       const newIndex = roomFields.findIndex((item) => item.id === over.id);
+      if (oldIndex < 0 || newIndex < 0) return;
       move(oldIndex, newIndex); // Автоматически меняет элементы местами в форме
     }
   };
@@ -284,7 +290,9 @@ const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
                     options={options}
                     handleRoomNameChange={handleRoomNameChange}
                     handleCreateOption={handleCreateOption}
-                    onRemove={() => remove(index)}
+                    onRemove={() => {
+                      if (window.confirm("Удалить помещение? Связанные пожелания сохранятся для уточнения.")) remove(index);
+                    }}
                   />
                 ))}
               </SortableContext>
