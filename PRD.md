@@ -1,89 +1,57 @@
-# Product Requirements Document (PRD): TelegramBriefApp
+# Brief 2.0 — Product Requirements Document
 
-## 1. Executive Summary
+Редакция 0.1 · 15.12.2026. Целевые требования, не описание уже реализованной версии. Основание: согласованное направление развития и аудит main `9883ef7`.
 
-**TelegramBriefApp** is a client-side web application designed to streamline the process of creating a "Technical Assignment" (Brief) for interior design projects. It guides users through a multi-step wizard to collect detailed information about the project, residents, premises, construction requirements, and equipment. The final output is a generated PDF document that serves as a formal brief for designers.
+## 1. Product vision
+Brief помогает человеку самостоятельно подготовиться к дизайн-проекту жилого интерьера: понять свои потребности, познакомиться с вариантами решений и сформировать структурированное техническое задание. Успех — полезный документ и список вопросов для обсуждения, а не максимальное число заполненных полей.
 
-## 2. Product Goals
+## 2. Пользователи
+Основной пользователь — собственник жилья без профессиональных знаний, в том числе до выбора дизайнера. Вторичный — дизайнер, получающий документ, или заполняющий его совместно с заказчиком. Продукт не требует профессиональной терминологии для начала работы.
 
-- **Simplify Data Collection**: Replace unstructured communication with a structured, step-by-step form.
-- **Standardize Output**: Generate a consistent, professional PDF brief for every project.
-- **User Convenience**: Allow users to save progress locally and resume later.
-- **Offline Capability**: Function primarily as a client-side app with local storage persistence.
+## 3. Основной сценарий
+Краткое знакомство → создание или продолжение локального черновика → семь разделов → проверка ответов и открытых вопросов → PDF. Пользователь может вернуться к любому разделу, сохранить прогресс, осознанно отложить решение и продолжить позднее. В целевой версии неполный документ доступен для экспорта с явной маркировкой незаполненных пунктов; подтверждение раздела и полнота ответов — разные понятия.
 
-## 3. User Flow
+## 4. Целевая структура
+| № | Раздел | Содержание |
+|---|---|---|
+| 01 | Объект | Тип, состояние, площадь, цель, бюджет и сроки; контакты и договор — необязательные поля. |
+| 02 | Образ жизни | Кто живёт, привычки, работа дома, гости, увлечения, питомцы, функциональные требования к комфорту. |
+| 03 | Пространство | Нужные комнаты и зоны, хранение, площадь при наличии данных, пожелания к перепланировке. |
+| 04 | Образ интерьера | Атмосфера, цвета, материалы, предпочтения, антипредпочтения, ссылки на референсы. |
+| 05 | Отделка | Что сохранить/заменить, демонтаж, стены, полы, потолки, уход, долговечность. |
+| 06 | Наполнение | Мебель, техника, сантехника, свет, существующие предметы, шаблоны комнат и детали по необходимости. |
+| 07 | Инженерия | Воздух, температура, вода, электрика, световые сценарии, автоматизация, технические решения при наличии знаний. |
 
-The application follows a linear wizard flow with the following steps:
+Не потерять существующие поля при переработке; сопоставить их с целевой схемой и PDF. Не выдавать требования пользователя за технически проверенные решения. Окончательные формулировки вопросов и условия показа уточняются при реализации разделов.
 
-1.  **Common Info**: General project details (Client Name, Address, Area, Contract #).
-2.  **Residents**: Details about adults (height, gender), children (age), pets, hobbies, and health issues.
-3.  **Premises**: List of rooms with their types (Living, Wet, Utility, Technical) and areas.
-4.  **Demolition**: Requirements for demolition (partitions, doors, windows, furniture).
-5.  **Construction**: Specifications for new construction (Walls, Ceiling, Floor materials per room).
-6.  **Equipment**: Detailed equipment/furniture list for each room, with smart suggestions based on room type.
-7.  **Summary & PDF**: Review completion status and download the generated PDF.
+## 5. Требования
+### Хранение и навигация
+- Локальное автосохранение незавершённых ответов и восстановление последнего контекста.
+- Постоянные ID комнат; корректное изменение, удаление, переименование и сортировка.
+- Версионирование схемы и сохранение данных старых пользователей; неоднозначные связи требуют уточнения.
+- Переносимый `.brief.json`, проверка импорта и подтверждение замены; предупреждение о личных сведениях.
+- Удаление данных по подтверждению; понятная ошибка при недоступном хранилище. Не обещать сохранение до успешной записи.
 
-## 4. Functional Requirements
+### Вопросы и обучение
+- Простой язык; progressive disclosure; визуальные варианты там, где они помогают выбору.
+- Состояния: ответ сформулирован, нужно разобраться, поручить дизайнеру, не требуется, не отвечено. Не применять все варианты механически к каждому полю.
+- Контекстные справочники с объяснениями вариантов, ограничений и вопросов специалистам. Технические сведения проверять перед публикацией.
+- Локальные правила предлагают вопросы и рекомендации по ответам; не меняют ответы и не подменяют проектирование.
+- Мягкая геймификация: фактические достижения, прогресс, открытия; без соревнований, ежедневных серий, наказаний и искусственных баллов.
 
-### 4.1. Data Collection
+### Результат и экспорт
+- Обзор разделов, возможность вернуться к ответу, список открытых вопросов и делегированных решений.
+- Прогресс по релевантным вопросам, без оценки готовности ремонта. Отдельно показывать неразрешённые вопросы.
+- PDF: все релевантные введённые данные, компактные таблицы, номера страниц, дата/редакция; рекомендации отделены от ответов. Контактные сведения исключаются по выбору пользователя.
+- Два варианта: ТЗ; ТЗ с рекомендациями и чек-листом. Не блокировать скачивание рекламой или контактной формой.
+- Доступный, адаптивный интерфейс 21·11; offline после кэширования, включая PDF и справочники (подлежит проверке).
 
-- **Block 1: Common Info**
-  - Fields: Client Name, Surname, Email, Phone, Address, Area (sq.m), Contract Number, Start/Final Dates, plan image upload
-  - Validation: Required fields (Name, Surname, Email, Address).
-- **Block 2: Residents**
-  - **Adults**: Dynamic list. Fields: Height (cm), Gender.
-  - **Children**: Dynamic list. Fields: Age.
-  - **Pets**: Boolean toggle + Description.
-  - **Other**: Hobbies, Health Issues.
-- **Block 3: Premises**
-  - Dynamic list of rooms.
-  - Fields: Room Name, Area, Type (Living, Wet, Utility, Technical).
-  - Ordering: Rooms can be reordered (implied by `order` field in schema).
-- **Block 4: Demolition**
-  - Toggles for: Plan Change, Entrance Door Change, Windows Change, Furniture Demolition.
-  - Conditional text areas for details if a toggle is active.
-- **Block 5: Construction (Mounting/Finishing)**
-  - **Walls**: List of materials/types linked to specific rooms.
-  - **Ceiling**: List of materials/types linked to specific rooms.
-  - **Floor**: List of materials/types linked to specific rooms.
-- **Block 6: Equipment**
-  - For each room defined in Block 3, allow adding equipment/furniture.
-  - **Smart Suggestions**: Provide default items based on room type (e.g., "Fridge" for Kitchen, "Bed" for Bedroom).
+## 6. Вне текущего объёма
+Аккаунты, облачная синхронизация, совместное редактирование, серверная БД, AI-чат, генерация дизайна, редактор планировки, маркетплейс. Загрузка локальных изображений — отдельное последующее решение после реализации ссылок и оценки объёма хранения.
 
-
-
-
-### 4.3. PDF Generation
-
-- **Library**: Use `@react-pdf/renderer` for client-side PDF generation.
-- **Content**:
-  - **Header**: "Техническое задание".
-  - **Sections**: Client Info, Object Info, Residents (with tables), Premises List, Demolition Plan, Construction Plan (Walls/Ceiling/Floor), Equipment List per room.
-  - **Styling**: Professional layout with Roboto font (supporting Cyrillic).
-- **Download**: "Download PDF" button available upon completion.
-
-## 5. Technical Stack
-
-- **Framework**: Next.js (App Router).
-- **UI Library**: `shadcn/ui` (based on Radix UI) + Tailwind CSS.
-- **Form Handling**: `react-hook-form` + `zod` for validation.
-- **State Management**: `zustand`.
-- **PDF Generation**: `@react-pdf/renderer`.
-- **Icons**: `lucide-react`.
-- **Notifications**: `sonner` for toast notifications.
-
-## 6. Data Model (Schemas)
-
-- **CommonData**: `clientName`, `clientSurname`, `email`, `phone`, `address`, `area`, `contractNumber`, `dates`.
-- **Residents**: `adults[]` (height, gender), `children[]` (age), `hasPets`, `petDetails`, `hobbies`.
-- **Premises**: `rooms[]` (name, order, area, type).
-- **Demolition**: `planChange`, `entranceDoorChange`, `windowsChange`, `furnitureDemolition` (booleans + details).
-- **Construction**: `floor[]`, `ceiling[]`, `walls[]` (type, material, rooms[]).
-- **Equipment**: `rooms[]` -> `equipment[]` (name, quantity, manufacturer, price, etc.).
-
-## 7. Future Improvements (Out of Scope for MVP)
-
-- Server-side storage (Database integration).
-- User authentication.
-- File uploads (images/plans).
-- Email integration (send PDF directly).
+## 7. Критерии продукта
+- Новичок может создать, прервать, восстановить и экспортировать ТЗ без внешних объяснений.
+- Неопределённые и пропущенные решения явно различимы в UI и PDF.
+- Перестановка/переименование комнат не меняет их принадлежность к оборудованию и материалам.
+- Все применимые поля отображаются в PDF; длинные тексты и таблицы не обрезаются.
+- Сборка static export и проверка мобильного, клавиатурного, офлайн-сценария проходят до релиза.
