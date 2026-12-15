@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
@@ -93,7 +94,7 @@ export default function EngineeringBlock({
   const { engineeringData, setEngineeringData, premisesData } = useBriefStore();
   const availableRooms = premisesData?.rooms || [];
 
-  const form = useForm<EngineeringSystemsType>({
+  const form = useBriefForm("engineeringData", {
     resolver: zodResolver(EngineeringSystemsSchema),
     defaultValues: engineeringData || {},
     mode: "onChange",
@@ -221,8 +222,12 @@ export default function EngineeringBlock({
   };
 
   const onSubmit = (data: EngineeringSystemsType) => {
-    setEngineeringData(data);
-    onNext();
+    try {
+      setEngineeringData(data);
+      onNext();
+    } catch {
+      // The global storage status displays a persistent warning. Stay on this step.
+    }
   };
 
   // Получаем опции для текущей открытой категории в шторке

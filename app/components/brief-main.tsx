@@ -13,7 +13,8 @@ import EquipmentBlock from "./brief-steps/equipment-block";
 import EngineeringBlock from './brief-steps/engineering-block';
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
-import { useBriefStore } from "@/lib/store/briefStore";
+import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
+import { firstDraftStep } from "@/lib/store/drafts";
 import { CheckCircle2 } from 'lucide-react';
 
 const TOTAL_STEPS = 7;
@@ -48,6 +49,8 @@ const BriefMain: React.FC = () => {
   const [step, setStep] = useState(() => readStepFromUrl() ?? 1);
   const isHydrated = useIsClient();
   const store = useBriefStore();
+  const writeStatus = useBriefWriteStatus((state) => state.status);
+  const draftStep = firstDraftStep(store.drafts);
 
   useEffect(() => {
     if (step > 7 && isHydrated) {
@@ -109,11 +112,13 @@ const BriefMain: React.FC = () => {
   };
 
   const handleReset = () => {
-    // Вызов функции очистки (убедитесь, что resetBrief есть в вашем store)
-    if (store.resetBrief) {
+    if (!window.confirm("Удалить всё ТЗ и незавершённые ответы на этом устройстве?")) return;
+    try {
       store.resetBrief();
+      goToStep(1);
+    } catch {
+      useBriefWriteStatus.setState({ status: "error" });
     }
-    goToStep(1);
   };
 
   // Пока хранилище не загрузилось из localStorage (на клиенте), не рендерим форму,
@@ -169,6 +174,20 @@ const BriefMain: React.FC = () => {
   return (
     <>
       <ProgressBar step={step} onStepClick={goToStep} />
+      {writeStatus === "error" ? (
+        <div role="alert" className="mb-4 space-y-2 rounded-lg border p-3 text-sm">
+          <p>Не удалось сохранить данные на устройстве. Не закрывайте страницу до успешного сохранения.</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            try { store.retrySave(); } catch { useBriefWriteStatus.setState({ status: "error" }); }
+          }}>Повторить сохранение</Button>
+        </div>
+      ) : (
+        <p role="status" className="mb-3 text-xs text-muted-foreground">
+          {writeStatus === "saved" || draftStep !== null
+            ? "Изменения сохранены на этом устройстве"
+            : "Ответы будут автоматически сохраняться на этом устройстве"}
+        </p>
+      )}
       {step === 1 && <CommonInfoBlock onNext={handleNext} />}
       {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
       {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
@@ -182,8 +201,14 @@ const BriefMain: React.FC = () => {
       {step === 7 && (
         <EngineeringBlock onNext={handleNext} onBack={handleBack} />
       )}
-      {/* Add other steps here */}
-      {step > 7 &&
+      {step > TOTAL_STEPS && draftStep !== null && (
+        <div className="space-y-3 py-8">
+          <h2 className="text-xl font-semibold">Проверьте незавершённые ответы</h2>
+          <p>В черновике есть изменения, которые ещё не подтверждены. Чтобы они попали в документ, завершите раздел.</p>
+          <Button type="button" onClick={() => goToStep(draftStep)}>Продолжить заполнение</Button>
+        </div>
+      )}
+      {step > 7 && draftStep === null && writeStatus !== "error" &&
         store.commonData &&
         store.residentsData &&
         store.premisesData &&

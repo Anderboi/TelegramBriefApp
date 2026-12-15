@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { useForm, useFieldArray, useWatch } from "react-hook-form";
+import { useFieldArray, useWatch } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { v4 as uuidv4 } from "uuid";
 import { assignUnresolvedEquipment, roomLabel, syncEquipmentRooms } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -84,7 +85,7 @@ export default function EquipmentBlock({
     [equipmentData, premisesData],
   );
 
-  const form = useForm<EquipmentBlockFormValues>({
+  const form = useBriefForm("equipmentData", {
     resolver: zodResolver(EquipmentBlockSchema),
     defaultValues,
     mode: "onChange",

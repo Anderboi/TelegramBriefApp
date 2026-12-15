@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useForm } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
@@ -33,7 +33,7 @@ const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
 }) => {
   const { demolitionData, setDemolitionData } = useBriefStore();
 
-  const form = useForm<DemolitionType>({
+  const form = useBriefForm("demolitionData", {
     resolver: zodResolver(DemolitionSchema),
     mode: "onBlur",
     defaultValues: demolitionData || {

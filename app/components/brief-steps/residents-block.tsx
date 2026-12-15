@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { ResidentsFormValues, ResidentsSchema } from "@/lib/schemas";
 import { toast } from "sonner";
 import FormBlock from "@/components/ui/formblock";
@@ -38,7 +39,7 @@ interface ResidentsBlockProps {
 const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
   const { residentsData, setResidentsData } = useBriefStore();
   
-  const form = useForm<ResidentsFormValues>({
+  const form = useBriefForm("residentsData", {
     resolver: zodResolver(ResidentsSchema),
     mode: "onBlur",
     defaultValues: residentsData || {

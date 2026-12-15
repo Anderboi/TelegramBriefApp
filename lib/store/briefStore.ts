@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import {
   CommonFormValues,
   ResidentsFormValues,
@@ -12,7 +12,16 @@ import {
 import { BRIEF_STORAGE_VERSION, migrateBriefState } from "./migrations";
 import { reconcileRoomLinks, syncEquipmentRooms } from "@/lib/room-links";
 
+import { reconcileDependentDrafts, withoutDraft, type BriefDrafts, type BriefDraftValues, type BriefSection } from "./drafts";
+
+// Volatile status; never saved to localStorage or mixed with confirmed answers.
+export const useBriefWriteStatus = create<{ status: "idle" | "saved" | "error" }>(() => ({ status: "idle" }));
+
 interface BriefState {
+  drafts: BriefDrafts;
+  retrySave: () => void;
+  setDraft: <K extends BriefSection>(section: K, value: BriefDraftValues[K]) => void;
+
   // Данные формы
   commonData: CommonFormValues | null;
   residentsData: ResidentsFormValues | null;
@@ -37,6 +46,9 @@ interface BriefState {
 export const useBriefStore = create<BriefState>()(
   persist(
     (set) => ({
+      drafts: {},
+      retrySave: () => set((state) => ({ drafts: state.drafts })),
+      setDraft: (section, value) => set((state) => ({ drafts: { ...state.drafts, [section]: value } })),
       // Инициализация состояния из localStorage
       commonData: null,
       residentsData: null,
@@ -47,18 +59,23 @@ export const useBriefStore = create<BriefState>()(
       engineeringData: null,
 
       // Методы для обновления данных
-      setCommonData: (data) => set({ commonData: data }),
-      setResidentsData: (data) => set({ residentsData: data }),
-      setPremisesData: (data) => set((state) => reconcileRoomLinks(state, data)),
-      setDemolitionData: (data) => set({ demolitionData: data }),
-      setConstructionData: (data) => set({ constructionData: data }),
+      setCommonData: (data) => set((state) => ({ commonData: data, drafts: withoutDraft(state.drafts, "commonData") })),
+      setResidentsData: (data) => set((state) => ({ residentsData: data, drafts: withoutDraft(state.drafts, "residentsData") })),
+      setPremisesData: (data) => set((state) => ({
+        ...reconcileRoomLinks(state, data),
+        drafts: reconcileDependentDrafts(state.drafts, state.premisesData, data),
+      })),
+      setDemolitionData: (data) => set((state) => ({ demolitionData: data, drafts: withoutDraft(state.drafts, "demolitionData") })),
+      setConstructionData: (data) => set((state) => ({ constructionData: data, drafts: withoutDraft(state.drafts, "constructionData") })),
       setEquipmentData: (data) => set((state) => ({
         equipmentData: syncEquipmentRooms(data, state.premisesData?.rooms ?? []),
+        drafts: withoutDraft(state.drafts, "equipmentData"),
       })),
-      setEngineeringData: (data) => set({ engineeringData: data }),
+      setEngineeringData: (data) => set((state) => ({ engineeringData: data, drafts: withoutDraft(state.drafts, "engineeringData") })),
 
       resetBrief: () =>
         set({
+          drafts: {},
           commonData: null,
           residentsData: null,
           premisesData: null,
@@ -70,6 +87,23 @@ export const useBriefStore = create<BriefState>()(
     }),
     {
       name: "brief-storage",
+      storage: createJSONStorage(() => {
+        // Access may throw on the server or if the browser denies storage.
+        const storage = window.localStorage;
+        return {
+          getItem: (name) => storage.getItem(name),
+          setItem: (name, value) => {
+            try {
+              storage.setItem(name, value);
+              useBriefWriteStatus.setState({ status: "saved" });
+            } catch (error) {
+              useBriefWriteStatus.setState({ status: "error" });
+              throw error;
+            }
+          },
+          removeItem: (name) => storage.removeItem(name),
+        };
+      }),
       version: BRIEF_STORAGE_VERSION,
       migrate: (persistedState, version) =>
         migrateBriefState(persistedState, version) as BriefState,

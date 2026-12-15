@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
@@ -54,7 +55,7 @@ export default function ConstructionInfoBlock({
     useBriefStore();
   const availableRooms = premisesData?.rooms || [];
 
-  const form = useForm<ConstructionFormValues>({
+  const form = useBriefForm("constructionData", {
     resolver: zodResolver(ConstructionInfoSchema),
     defaultValues: constructionData || { floor: [], ceiling: [], walls: [] },
     mode: "onChange",
@@ -196,8 +197,12 @@ export default function ConstructionInfoBlock({
   };
 
   const onSubmit = (data: ConstructionFormValues) => {
-    setConstructionData(data);
-    onNext();
+    try {
+      setConstructionData(data);
+      onNext();
+    } catch {
+      // The global storage status displays a persistent warning. Stay on this step.
+    }
   };
 
   return (

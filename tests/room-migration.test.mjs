@@ -96,6 +96,7 @@ test("Handles empty brief", () => {
     constructionData: null,
     equipmentData: null,
     engineeringData: null,
+    drafts: {},
   });
 });
 
@@ -109,7 +110,7 @@ test("Keeps UUIDs on subsequent hydration", () => {
     0,
   );
 
-  assert.deepEqual(migrateBriefState(migrated, 2), migrated);
+  assert.deepEqual(migrateBriefState(migrated, 3), migrated);
 });
 
 test("Rejects malformed room data", () => {
@@ -144,7 +145,7 @@ test("v1 migration preserves existing UUIDs and resolves only unambiguous legacy
   assert.equal(migrated.equipmentData.rooms[3].equipment[0].name, "Кровать");
   assert.ok(migrated.equipmentData.rooms[3].room_id.startsWith("unresolved:"));
   assert.deepEqual(legacy, snapshot);
-  assert.deepEqual(migrateBriefState(migrated, 2), migrated);
+  assert.deepEqual(migrateBriefState(migrated, 3), migrated);
 });
 
 test("rejects duplicate UUIDs and malformed reference arrays", () => {

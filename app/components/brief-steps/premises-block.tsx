@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
+import { useFieldArray, UseFormReturn } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { toast } from "sonner";
 import { roomList } from "@/lib/templates";
@@ -172,14 +173,14 @@ const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
   const { premisesData, setPremisesData } = useBriefStore();
   const [options, setOptions] = useState(() => {
     const values = new Map(roomList.map((option) => [option.value, option]));
-    for (const room of premisesData?.rooms ?? []) {
+    for (const room of useBriefStore.getState().drafts.premisesData?.rooms ?? premisesData?.rooms ?? []) {
       if (!values.has(room.name)) values.set(room.name, { value: room.name, label: room.name });
     }
     return [...values.values()];
   });
   const [initialRoomId] = useState(() => uuidv4());
 
-  const form = useForm<PremisesFormValues>({
+  const form = useBriefForm("premisesData", {
     resolver: zodResolver(PremisesSchema),
     mode: "onBlur",
     defaultValues: {

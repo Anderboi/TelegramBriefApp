@@ -9,7 +9,7 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useForm } from "react-hook-form";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { CommonDataSchema, CommonFormValues } from "@/lib/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import FormBlock from "@/components/ui/formblock";
@@ -26,7 +26,7 @@ interface CommonInfoBlockProps {
 const CommonInfoBlock: React.FC<CommonInfoBlockProps> = ({ onNext }) => {
   const { commonData, setCommonData } = useBriefStore();
 
-  const form = useForm<CommonFormValues>({
+  const form = useBriefForm("commonData", {
     resolver: zodResolver(CommonDataSchema),
     mode:"onBlur",
     defaultValues: commonData || {
