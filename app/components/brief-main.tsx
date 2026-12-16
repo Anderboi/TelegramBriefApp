@@ -15,6 +15,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import { firstDraftStep } from "@/lib/store/drafts";
+import { editorDraftStep } from "@/lib/store/editor-drafts";
 import { CheckCircle2 } from 'lucide-react';
 
 const TOTAL_STEPS = 7;
@@ -46,11 +47,23 @@ const useIsClient = () =>
 const BriefMain: React.FC = () => {
   // deep-link читаем в инициализаторе: во время гидратации компонент
   // возвращает null (см. isHydrated), поэтому рассинхрона разметки нет.
-  const [step, setStep] = useState(() => readStepFromUrl() ?? 1);
+  const [requestedStep, setStep] = useState(() =>
+    editorDraftStep(useBriefStore.getState().editorDraft) ?? readStepFromUrl() ?? 1,
+  );
   const isHydrated = useIsClient();
   const store = useBriefStore();
   const writeStatus = useBriefWriteStatus((state) => state.status);
-  const draftStep = firstDraftStep(store.drafts);
+  const editorStep = editorDraftStep(store.editorDraft);
+  const step = editorStep ?? requestedStep;
+  const draftStep = editorStep ?? firstDraftStep(store.drafts);
+
+  useEffect(() => {
+    if (isHydrated && editorStep !== null) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("step", String(editorStep));
+      window.history.replaceState(null, "", url);
+    }
+  }, [isHydrated, editorStep]);
 
   useEffect(() => {
     if (step > 7 && isHydrated) {
@@ -93,6 +106,7 @@ const BriefMain: React.FC = () => {
   }, [step, isHydrated]);
 
   const goToStep = (nextStep: number) => {
+    nextStep = editorDraftStep(useBriefStore.getState().editorDraft) ?? nextStep;
     setStep(nextStep);
     // replaceState, а НЕ router.push: URL обновляется без RSC-запроса к серверу.
     // С router.push офлайн каждый переход превращался в MPA-перезагрузку

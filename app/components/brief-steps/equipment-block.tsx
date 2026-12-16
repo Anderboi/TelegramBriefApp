@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
+import { applyEditorToForm, usePersistentEditor } from "@/lib/hooks/usePersistentEditor";
 import { v4 as uuidv4 } from "uuid";
 import { assignUnresolvedEquipment, roomLabel, syncEquipmentRooms } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -60,19 +61,6 @@ interface EquipmentBlockProps {
   onBack: () => void;
 }
 
-interface EditingState {
-  roomId: string;
-  roomIndex: number;
-  id: string;
-  name: string;
-  category: string;
-  quantity: number;
-  manufacturer: string;
-  url: string;
-  price: number | "";
-  description: string;
-  isNew: boolean;
-}
 
 export default function EquipmentBlock({
   onNext,
@@ -96,7 +84,12 @@ export default function EquipmentBlock({
     name: "rooms",
   });
 
-  const [editing, setEditing] = useState<EditingState | null>(null);
+  const [editing, setEditing] = usePersistentEditor("equipmentData");
+
+  const requestClose = () => {
+    if (editing && !window.confirm("Отменить изменения в этой карточке?")) return;
+    setEditing(null);
+  };
 
   const reassignGroup = (sourceId: string, targetId: string) => {
     if (!targetId || !window.confirm("Перенести все предметы в выбранное помещение?")) return;
@@ -196,16 +189,23 @@ export default function EquipmentBlock({
 
   const saveDrawer = () => {
     if (!editing || !editing.name.trim()) return;
-
-    const { roomIndex, roomId } = editing;
-    const currentEquipment =
-      form.getValues(`rooms.${roomIndex}.equipment`) || [];
-
-    const newItem = {
+    const values = form.getValues();
+    const roomIndex = values.rooms.findIndex((room) => room.room_id === editing.roomId);
+    if (roomIndex < 0) {
+      toast.error("Помещение не найдено. Черновик предмета сохранён.");
+      return;
+    }
+    const group = values.rooms[roomIndex];
+    const currentEquipment = group.equipment ?? [];
+    if (!editing.isNew && !currentEquipment.some((item) => item.id === editing.id)) {
+      toast.error("Предмет не найден. Черновик сохранён.");
+      return;
+    }
+    const newItem: Equipment = {
       ...currentEquipment.find((item) => item.id === editing.id),
       id: editing.id,
       name: editing.name.trim(),
-      room_id: roomId,
+      room_id: editing.roomId,
       category: editing.category,
       quantity: Math.max(1, editing.quantity),
       manufacturer: editing.manufacturer.trim(),
@@ -213,25 +213,13 @@ export default function EquipmentBlock({
       price: editing.price !== "" ? Number(editing.price) : undefined,
       description: editing.description.trim(),
     };
-
-    if (editing.isNew) {
-      form.setValue(
-        `rooms.${roomIndex}.equipment`,
-        [...currentEquipment, newItem],
-        {
-          shouldDirty: true,
-        },
-      );
-    } else {
-      form.setValue(
-        `rooms.${roomIndex}.equipment`,
-        currentEquipment.map((eq) =>
-          eq.id === editing.id ? newItem : eq,
-        ),
-        { shouldDirty: true },
-      );
-    }
-    setEditing(null);
+    const equipment = editing.isNew
+      ? [...currentEquipment, newItem]
+      : currentEquipment.map((item) => item.id === editing.id ? newItem : item);
+    applyEditorToForm("equipmentData", form, {
+      ...values,
+      rooms: values.rooms.map((room, index) => index === roomIndex ? { ...room, equipment } : room),
+    });
   };
 
   const onSubmit = useCallback(
@@ -440,7 +428,9 @@ export default function EquipmentBlock({
             title={editing?.isNew ? "Свой предмет" : "Детали предмета"}
             open={!!editing}
             onClose={saveDrawer}
-            onOpenChange={(open) => !open && setEditing(null)}
+            onOpenChange={(open) => { if (!open) requestClose(); }}
+            persistedEditor={!!editing}
+            isSaveDisabled={!editing?.name.trim()}
           >
             {editing && (
               <div className="p-4 space-y-5 overflow-y-auto max-h-[80vh]">

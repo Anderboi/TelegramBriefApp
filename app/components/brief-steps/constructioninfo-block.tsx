@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
+import { applyEditorToForm, usePersistentEditor } from "@/lib/hooks/usePersistentEditor";
+import type { EditorValues } from "@/lib/store/editor-drafts";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
@@ -38,14 +40,7 @@ type ConstructionCategory = keyof ConstructionFormValues;
 type ConstructionItem = NonNullable<ConstructionFormValues[ConstructionCategory][number]>;
 
 
-interface EditingState {
-  category: ConstructionCategory;
-  index: number;
-  type: string;
-  material: string;
-  rooms: string[];
-  isNew: boolean;
-}
+type EditingState = EditorValues["constructionData"];
 
 export default function ConstructionInfoBlock({
   onBack,
@@ -72,21 +67,29 @@ export default function ConstructionInfoBlock({
     | { mode: "guide"; category: ConstructionCategory }
     | null;
 
-  const [panelState, setPanelState] = useState<PanelState>(null);
+  const [guide, setGuide] = useState<ConstructionCategory | null>(null);
+  const [editing, persistEditing] = usePersistentEditor("constructionData");
+  const panelState: PanelState = editing
+    ? { mode: "edit", data: editing }
+    : guide ? { mode: "guide", category: guide } : null;
 
-  // Оставляем переменную editing, чтобы старая логика формы работала без изменений!
-  const editing = panelState?.mode === "edit" ? panelState.data : null;
-
-  // Переопределяем setEditing, чтобы старые обработчики (handleEdit, toggleRoom) работали
-  const setEditing = (data: EditingState | null) => {
-    if (data) {
-      setPanelState({ mode: "edit", data });
+  const setPanelState = (next: PanelState) => {
+    if (next?.mode === "edit") {
+      setGuide(null);
+      persistEditing(next.data);
     } else {
-      setPanelState(null);
+      if (editing) persistEditing(null);
+      setGuide(next?.category ?? null);
     }
   };
+  const setEditing = (data: EditingState | null) =>
+    setPanelState(data ? { mode: "edit", data } : null);
 
-  // Функция открытия справочника с защитой от потери введенных данных
+  const requestClose = () => {
+    if (editing && !window.confirm("Отменить изменения в этой карточке?")) return;
+    setPanelState(null);
+  };
+
   const handleOpenGuide = (category: ConstructionCategory) => {
     if (
       editing &&
@@ -136,23 +139,15 @@ export default function ConstructionInfoBlock({
   };
 
   const saveDrawer = () => {
-    if (!editing) return;
-    const currentItems = form.getValues(editing.category) || [];
-    const newItem = {
-      type: editing.type,
-      material: editing.material.trim(),
-      rooms: editing.rooms,
-    };
-
-    if (editing.isNew) {
-      form.setValue(editing.category, [...currentItems, newItem]);
-    } else {
-      form.setValue(
-        editing.category,
-        currentItems.map((item, i) => (i === editing.index ? newItem : item)),
-      );
-    }
-    setEditing(null);
+    if (!editing || !(editing.material.trim() || editing.type.trim())) return;
+    const values = form.getValues();
+    const items = values[editing.category] ?? [];
+    if (!editing.isNew && !items[editing.index]) return;
+    const newItem = { type: editing.type, material: editing.material.trim(), rooms: editing.rooms };
+    const next = editing.isNew
+      ? [...items, newItem]
+      : items.map((item, index) => index === editing.index ? newItem : item);
+    applyEditorToForm("constructionData", form, { ...values, [editing.category]: next });
   };
 
   const toggleRoom = (name: string) => {
@@ -303,7 +298,9 @@ export default function ConstructionInfoBlock({
           )}
           <ResponsivePanel
             open={!!panelState}
-            onOpenChange={(open) => !open && setPanelState(null)}
+            onOpenChange={(open) => { if (!open) requestClose(); }}
+            persistedEditor={!!editing}
+            isSaveDisabled={!editing || !(editing.material.trim() || editing.type.trim())}
             onClose={() =>
               panelState?.mode === "edit" ? saveDrawer() : setPanelState(null)
             }

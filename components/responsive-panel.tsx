@@ -1,3 +1,4 @@
+import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import {
   Drawer,
@@ -24,7 +25,8 @@ interface ResponsivePanelProps {
   onClose: () => void;
   title: string;
   isSaveDisabled?: boolean;
-  footer?: boolean
+  footer?: boolean;
+  persistedEditor?: boolean;
 }
 export function ResponsivePanel({
   children,
@@ -33,9 +35,17 @@ export function ResponsivePanel({
   onOpenChange,
   title,
   isSaveDisabled,
-  footer=true
+  footer=true,
+  persistedEditor=false
 }: ResponsivePanelProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+
+  const saveButton = (className: string) => (
+    <Button type="button" className={className} onClick={onClose} disabled={isSaveDisabled}>
+      Сохранить и закрыть
+    </Button>
+  );
+  const notice = persistedEditor ? <EditorSaveNotice /> : null;
 
   if (isDesktop) {
     return (
@@ -44,14 +54,13 @@ export function ResponsivePanel({
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>
+          {notice}
           {children}
           {footer && (
             <SheetFooter>
-              <SheetClose asChild>
-                <Button className="w-full //mb-20" onClick={onClose}>
-                  Сохранить и закрыть
-                </Button>
-              </SheetClose>
+              {persistedEditor ? saveButton("w-full") : (
+                <SheetClose asChild>{saveButton("w-full")}</SheetClose>
+              )}
             </SheetFooter>
           )}
         </SheetContent>
@@ -65,19 +74,30 @@ export function ResponsivePanel({
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
         </DrawerHeader>
+        {notice}
         {children}
         {footer && <DrawerFooter>
-          <DrawerClose asChild>
-            <Button
-              className="w-full mb-20"
-              onClick={onClose}
-              disabled={isSaveDisabled}
-            >
-              Сохранить и закрыть
-            </Button>
-          </DrawerClose>
+          {persistedEditor ? saveButton("w-full mb-20") : (
+            <DrawerClose asChild>{saveButton("w-full mb-20")}</DrawerClose>
+          )}
         </DrawerFooter>}
       </DrawerContent>
     </Drawer>
   );
+}
+
+function EditorSaveNotice() {
+  const status = useBriefWriteStatus((state) => state.status);
+  const retrySave = useBriefStore((state) => state.retrySave);
+  if (status === "error") {
+    return (
+      <div role="alert" className="px-4 text-sm space-y-2">
+        <p>Черновик не сохранён на устройстве. Не закрывайте страницу.</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => {
+          try { retrySave(); } catch { useBriefWriteStatus.setState({ status: "error" }); }
+        }}>Повторить сохранение</Button>
+      </div>
+    );
+  }
+  return <p role="status" className="px-4 text-xs text-muted-foreground">Черновик карточки сохранён на устройстве</p>;
 }

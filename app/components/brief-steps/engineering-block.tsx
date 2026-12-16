@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
+import { applyEditorToForm, usePersistentEditor } from "@/lib/hooks/usePersistentEditor";
+import type { EditorValues } from "@/lib/store/editor-drafts";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
@@ -79,13 +81,7 @@ const categories: {
   },
 ];
 
-interface EditingState {
-  category: CategoryKey;
-  id: number;
-  system: string;
-  rooms: string[];
-  isNew: boolean;
-}
+type EditingState = EditorValues["engineeringData"];
 
 export default function EngineeringBlock({
   onBack,
@@ -111,15 +107,27 @@ export default function EngineeringBlock({
     | { mode: "guide"; category: CategoryKey }
     | null;
 
-  const [panelState, setPanelState] = useState<PanelState>(null);
-  const editing = panelState?.mode === "edit" ? panelState.data : null;
+  const [guide, setGuide] = useState<CategoryKey | null>(null);
+  const [editing, persistEditing] = usePersistentEditor("engineeringData");
+  const panelState: PanelState = editing
+    ? { mode: "edit", data: editing }
+    : guide ? { mode: "guide", category: guide } : null;
 
-  const setEditing = (data: EditingState | null) => {
-    if (data) {
-      setPanelState({ mode: "edit", data });
+  const setPanelState = (next: PanelState) => {
+    if (next?.mode === "edit") {
+      setGuide(null);
+      persistEditing(next.data);
     } else {
-      setPanelState(null);
+      if (editing) persistEditing(null);
+      setGuide(next?.category ?? null);
     }
+  };
+  const setEditing = (data: EditingState | null) =>
+    setPanelState(data ? { mode: "edit", data } : null);
+
+  const requestClose = () => {
+    if (editing && !window.confirm("Отменить изменения в этой карточке?")) return;
+    setPanelState(null);
   };
 
   const handleOpenGuide = (category: CategoryKey) => {
@@ -177,25 +185,14 @@ export default function EngineeringBlock({
 
   const saveDrawer = () => {
     if (!editing || !editing.system.trim()) return;
-
-    const currentItems = form.getValues(editing.category) || [];
-
-    if (editing.isNew) {
-      form.setValue(editing.category, [
-        ...currentItems,
-        { id: editing.id, system: editing.system.trim(), rooms: editing.rooms },
-      ]);
-    } else {
-      form.setValue(
-        editing.category,
-        currentItems.map((item) =>
-          item.id === editing.id
-            ? { ...item, system: editing.system.trim(), rooms: editing.rooms }
-            : item,
-        ),
-      );
-    }
-    setEditing(null);
+    const values = form.getValues();
+    const items = values[editing.category] ?? [];
+    if (!editing.isNew && !items.some((item) => item.id === editing.id)) return;
+    const newItem = { id: editing.id, system: editing.system.trim(), rooms: editing.rooms };
+    const next = editing.isNew
+      ? [...items, newItem]
+      : items.map((item) => item.id === editing.id ? { ...item, ...newItem } : item);
+    applyEditorToForm("engineeringData", form, { ...values, [editing.category]: next });
   };
 
   const toggleRoom = (roomName: string) => {
@@ -349,7 +346,9 @@ export default function EngineeringBlock({
             onClose={() =>
               panelState?.mode === "edit" ? saveDrawer() : setPanelState(null)
             }
-            onOpenChange={(open) => !open && setPanelState(null)}
+            onOpenChange={(open) => { if (!open) requestClose(); }}
+            persistedEditor={!!editing}
+            isSaveDisabled={!editing?.system.trim()}
           >
             {panelState?.mode === "guide" && (
               <GuideContent

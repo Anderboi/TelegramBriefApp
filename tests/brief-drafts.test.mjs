@@ -9,11 +9,11 @@ const rooms = { rooms: [{ roomId: A, order: 1, name: "Кухня" }, { roomId: B
 
 test("v2 initializes drafts without changing confirmed answers", () => {
   const old = { premisesData: rooms, commonData: { area: 84 } };
-  assert.deepEqual(migrateBriefState(old, 2), { ...old, drafts: {} });
+  assert.deepEqual(migrateBriefState(old, 2), { ...old, drafts: {}, editorDraft: null });
 });
 test("v3 leaves unfinished and invalid answers unchanged", () => {
   const state = { drafts: { commonData: { email: "a@", area: 0 } }, commonData: null };
-  assert.deepEqual(migrateBriefState(state, 3), state);
+  assert.deepEqual(migrateBriefState(state, 3), { ...state, editorDraft: null });
 });
 test("confirmation clears only its own draft", () => {
   const drafts = { commonData: { email: "a@" }, engineeringData: {} };

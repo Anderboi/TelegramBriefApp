@@ -1,7 +1,7 @@
 import { v4 as uuidv4, validate as isUuid } from "uuid";
 import { migrateLegacyRoomLinks, type RoomLinkedData } from "../room-links.ts";
 
-export const BRIEF_STORAGE_VERSION = 3;
+export const BRIEF_STORAGE_VERSION = 4;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -121,14 +121,21 @@ function migrateV2ToV3(state: unknown): unknown {
   return { ...state, drafts: {} };
 }
 
+function migrateV3ToV4(state: unknown): unknown {
+  if (!isRecord(state)) throw new Error("Некорректный формат черновика");
+  return { ...state, editorDraft: null };
+}
+
 export function migrateBriefState(state: unknown, version: number): unknown {
   switch (version) {
     case 0:
-      return migrateV2ToV3(migrateV1ToV2(migrateV0ToV1(state)));
+      return migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(migrateV0ToV1(state))));
     case 1:
-      return migrateV2ToV3(migrateV1ToV2(state));
+      return migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(state)));
     case 2:
-      return migrateV2ToV3(state);
+      return migrateV3ToV4(migrateV2ToV3(state));
+    case 3:
+      return migrateV3ToV4(state);
     case BRIEF_STORAGE_VERSION:
       return state;
     default:
