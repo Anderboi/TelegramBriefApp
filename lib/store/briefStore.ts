@@ -12,20 +12,38 @@ import {
 import { BRIEF_STORAGE_VERSION, migrateBriefState } from "./migrations";
 import { reconcileRoomLinks, syncEquipmentRooms } from "@/lib/room-links";
 
-import { reconcileDependentDrafts, withoutDraft, type BriefDrafts, type BriefDraftValues, type BriefSection } from "./drafts";
+import {
+  reconcileDependentDrafts,
+  withoutDraft,
+  type BriefDrafts,
+  type BriefDraftValues,
+  type BriefSection,
+} from "./drafts";
 
-import { applyEditorToDraft, type EditorDraft, type EditorSection } from "./editor-drafts";
+import {
+  applyEditorToDraft,
+  type EditorDraft,
+  type EditorSection,
+} from "./editor-drafts";
 
 // Volatile status; never saved to localStorage or mixed with confirmed answers.
-export const useBriefWriteStatus = create<{ status: "idle" | "saved" | "error" }>(() => ({ status: "idle" }));
+export const useBriefWriteStatus = create<{
+  status: "idle" | "saved" | "error";
+}>(() => ({ status: "idle" }));
 
 interface BriefState {
   editorDraft: EditorDraft | null;
   setEditorDraft: (editor: EditorDraft | null) => void;
-  applyEditorDraft: <K extends EditorSection>(section: K, values: BriefDraftValues[K]) => void;
+  applyEditorDraft: <K extends EditorSection>(
+    section: K,
+    values: BriefDraftValues[K],
+  ) => void;
   drafts: BriefDrafts;
   retrySave: () => void;
-  setDraft: <K extends BriefSection>(section: K, value: BriefDraftValues[K]) => void;
+  setDraft: <K extends BriefSection>(
+    section: K,
+    value: BriefDraftValues[K],
+  ) => void;
 
   // Данные формы
   commonData: CommonFormValues | null;
@@ -46,6 +64,8 @@ interface BriefState {
   setEngineeringData: (data: EngineeringSystemsType) => void;
 
   resetBrief: () => void;
+  lastStep: number | null;
+  setLastStep: (step: number) => void;
 }
 
 export const useBriefStore = create<BriefState>()(
@@ -54,9 +74,11 @@ export const useBriefStore = create<BriefState>()(
       drafts: {},
       editorDraft: null,
       setEditorDraft: (editorDraft) => set({ editorDraft }),
-      applyEditorDraft: (section, values) => set((state) => applyEditorToDraft(state, section, values)),
+      applyEditorDraft: (section, values) =>
+        set((state) => applyEditorToDraft(state, section, values)),
       retrySave: () => set((state) => ({ drafts: state.drafts })),
-      setDraft: (section, value) => set((state) => ({ drafts: { ...state.drafts, [section]: value } })),
+      setDraft: (section, value) =>
+        set((state) => ({ drafts: { ...state.drafts, [section]: value } })),
       // Инициализация состояния из localStorage
       commonData: null,
       residentsData: null,
@@ -67,31 +89,73 @@ export const useBriefStore = create<BriefState>()(
       engineeringData: null,
 
       // Методы для обновления данных
-      setCommonData: (data) => set((state) => ({ commonData: data, drafts: withoutDraft(state.drafts, "commonData") })),
-      setResidentsData: (data) => set((state) => ({ residentsData: data, drafts: withoutDraft(state.drafts, "residentsData") })),
-      setPremisesData: (data) => set((state) => {
-        if (state.editorDraft) throw new Error("Сначала завершите открытый редактор");
-        return {
-          ...reconcileRoomLinks(state, data),
-          drafts: reconcileDependentDrafts(state.drafts, state.premisesData, data),
-        };
-      }),
-      setDemolitionData: (data) => set((state) => ({ demolitionData: data, drafts: withoutDraft(state.drafts, "demolitionData") })),
-      setConstructionData: (data) => set((state) => {
-        if (state.editorDraft) throw new Error("Сначала завершите открытый редактор");
-        return { constructionData: data, drafts: withoutDraft(state.drafts, "constructionData") };
-      }),
-      setEquipmentData: (data) => set((state) => {
-        if (state.editorDraft) throw new Error("Сначала завершите открытый редактор");
-        return {
-          equipmentData: syncEquipmentRooms(data, state.premisesData?.rooms ?? []),
-          drafts: withoutDraft(state.drafts, "equipmentData"),
-        };
-      }),
-      setEngineeringData: (data) => set((state) => {
-        if (state.editorDraft) throw new Error("Сначала завершите открытый редактор");
-        return { engineeringData: data, drafts: withoutDraft(state.drafts, "engineeringData") };
-      }),
+      setCommonData: (data) =>
+        set((state) => ({
+          commonData: data,
+          drafts: withoutDraft(state.drafts, "commonData"),
+        })),
+      setResidentsData: (data) =>
+        set((state) => ({
+          residentsData: data,
+          drafts: withoutDraft(state.drafts, "residentsData"),
+        })),
+      setPremisesData: (data) =>
+        set((state) => {
+          if (state.editorDraft)
+            throw new Error("Сначала завершите открытый редактор");
+          return {
+            ...reconcileRoomLinks(state, data),
+            drafts: reconcileDependentDrafts(
+              state.drafts,
+              state.premisesData,
+              data,
+            ),
+          };
+        }),
+      setDemolitionData: (data) =>
+        set((state) => ({
+          demolitionData: data,
+          drafts: withoutDraft(state.drafts, "demolitionData"),
+        })),
+      setConstructionData: (data) =>
+        set((state) => {
+          if (state.editorDraft)
+            throw new Error("Сначала завершите открытый редактор");
+          return {
+            constructionData: data,
+            drafts: withoutDraft(state.drafts, "constructionData"),
+          };
+        }),
+      setEquipmentData: (data) =>
+        set((state) => {
+          if (state.editorDraft)
+            throw new Error("Сначала завершите открытый редактор");
+          return {
+            equipmentData: syncEquipmentRooms(
+              data,
+              state.premisesData?.rooms ?? [],
+            ),
+            drafts: withoutDraft(state.drafts, "equipmentData"),
+          };
+        }),
+      setEngineeringData: (data) =>
+        set((state) => {
+          if (state.editorDraft)
+            throw new Error("Сначала завершите открытый редактор");
+          return {
+            engineeringData: data,
+            drafts: withoutDraft(state.drafts, "engineeringData"),
+          };
+        }),
+      lastStep: null,
+
+      setLastStep: (step) => {
+        if (!Number.isInteger(step) || step < 1 || step > 8) {
+          return;
+        }
+
+        set({ lastStep: step });
+      },
 
       resetBrief: () =>
         set({
@@ -104,6 +168,7 @@ export const useBriefStore = create<BriefState>()(
           constructionData: null,
           equipmentData: null,
           engineeringData: null,
+          lastStep: null,
         }),
     }),
     {
