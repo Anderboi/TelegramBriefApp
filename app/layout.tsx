@@ -1,16 +1,19 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Onest, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// next/font fetches font assets at build time and serves them locally at runtime.
+const onest = Onest({
+  variable: "--font-onest",
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const jetBrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -28,11 +31,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#EAECE3",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1, // Предотвращает зум при фокусе на инпутах в iOS
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -41,10 +42,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-100`}
-      >
+    <html lang="ru" className={`${onest.variable} ${jetBrainsMono.variable}`}>
+      <body className="antialiased bg-background text-foreground font-sans">
         {children}
         <Analytics />
       </body>

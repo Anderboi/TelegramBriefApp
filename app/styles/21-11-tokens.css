@@ -1,0 +1,180 @@
+/* Brief product adapter — 21·11 Design System v1.0.1 (2026-12-14).
+   Source: DESIGN_SYSTEM.md, BRAND.md and the CSS declarations in brand-book.html.
+   This is not the missing original tokens.json / globals.css / motion.css.
+   Font and radius aliases are adapted for next/font and Tailwind v4. */
+
+:root {
+  --background: #EAECE3;
+  --foreground: #22261F;
+  --card: #F7F8F3;
+  --card-foreground: #22261F;
+  --popover: #F7F8F3;
+  --popover-foreground: #22261F;
+  --muted: #DFE2D7;
+  --muted-foreground: #646B5F;
+  --secondary: #DFE2D7;
+  --secondary-foreground: #22261F;
+  --primary: #22261F;
+  --primary-foreground: #EAECE3;
+  --primary-hover: #363C32;
+  --primary-pressed: #191D17;
+  --accent: #DFE2D7;
+  --accent-foreground: #22261F;
+  --border: #C5CABE;
+  --input: #737C6E;
+  --border-interactive: #737C6E;
+  --ring: #D65B38;
+  --brand-signal: #D65B38;
+  --signal-foreground: #B04429;
+  --signal-action: #ED7955;
+  --signal-action-foreground: #191D17;
+  --destructive: #963D3B;
+  --destructive-foreground: #FFFFFF;
+  --sage: #B5BAA8;
+  --disabled: #D6DACE;
+  --disabled-foreground: #858C7D;
+  --neutral-surface: #DFE2D7;
+  --neutral-foreground: #565E52;
+  --success-surface: #DDE8D7;
+  --success-foreground: #365B40;
+  --warning-surface: #F2E5CB;
+  --warning-foreground: #76521C;
+  --error-surface: #F2DEDB;
+  --error-foreground: #963D3B;
+  --info-surface: #DDE7EA;
+  --info-foreground: #38596E;
+  --font-core: var(--font-onest, "Onest"), system-ui, sans-serif;
+  --font-technical: var(--font-jetbrains-mono, "JetBrains Mono"), ui-monospace, monospace;
+  --radius: 6px;
+  --ds-radius-none: 0px;
+  --ds-radius-xs: 2px;
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 6px;
+  --ds-radius-lg: 8px;
+  --ds-radius-xl: 12px;
+  --ds-radius-full: 9999px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --space-128: 128px;
+  --brand-ratio: 21 / 11;
+  --brand-split: 65.625%;
+  --brand-split-secondary: 34.375%;
+  --brand-angle: 27.645975deg;
+  --icon-stroke: 1.75;
+  /* Brief compatibility aliases; not additional brand tokens. */
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  /* Legacy chart palette, not approved 21·11 chart colors. */
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #191D17;
+  --foreground: #EAECE3;
+  --card: #22261F;
+  --card-foreground: #EAECE3;
+  --popover: #22261F;
+  --popover-foreground: #EAECE3;
+  --muted: #2D332A;
+  --muted-foreground: #A4AC9C;
+  --secondary: #2D332A;
+  --secondary-foreground: #EAECE3;
+  --primary: #EAECE3;
+  --primary-foreground: #191D17;
+  --primary-hover: #D8DCCF;
+  --primary-pressed: #C4C9BA;
+  --accent: #2D332A;
+  --accent-foreground: #EAECE3;
+  --border: #42493E;
+  --input: #737C6E;
+  --border-interactive: #737C6E;
+  --ring: #ED7955;
+  --brand-signal: #ED7955;
+  --signal-foreground: #ED7955;
+  --signal-action: #ED7955;
+  --signal-action-foreground: #191D17;
+  --destructive: #F0ACA5;
+  --destructive-foreground: #492D2B;
+  --sage: #B5BAA8;
+  --disabled: #2D332A;
+  --disabled-foreground: #858C7D;
+  --neutral-surface: #2D332A;
+  --neutral-foreground: #A4AC9C;
+  --success-surface: #304234;
+  --success-foreground: #B6D4AE;
+  --warning-surface: #483B27;
+  --warning-foreground: #E7C58A;
+  --error-surface: #492D2B;
+  --error-foreground: #F0ACA5;
+  --info-surface: #2B3B45;
+  --info-foreground: #A9CDDF;
+  /* Re-resolve compatibility aliases for the dark theme. */
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  /* Legacy chart palette, not approved 21·11 chart colors. */
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  color-scheme: dark;
+}
+
+:root {
+  --motion-instant: 0ms;
+  --motion-micro: 100ms;
+  --motion-fast: 160ms;
+  --motion-normal: 240ms;
+  --motion-medium: 320ms;
+  --motion-slow: 480ms;
+  --motion-editorial: 800ms;
+  --motion-cinematic: 1200ms;
+  --ease-standard: cubic-bezier(0.2,0,0,1);
+  --ease-enter: cubic-bezier(0,0,0.2,1);
+  --ease-exit: cubic-bezier(0.4,0,1,1);
+  --ease-editorial: cubic-bezier(0.75,0,0.25,1);
+  --ease-linear: linear;
+  --motion-distance-xs: 4px;
+  --motion-distance-sm: 8px;
+  --motion-distance-md: 16px;
+  --motion-distance-lg: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-micro: 0ms;
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+    --motion-medium: 0ms;
+    --motion-slow: 0ms;
+    --motion-editorial: 0ms;
+    --motion-cinematic: 0ms;
+  }
+}
