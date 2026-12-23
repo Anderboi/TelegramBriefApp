@@ -1,115 +1,101 @@
 "use client";
 
-import React from "react";
-import { Check } from "lucide-react";
+import { Check, CircleDot, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from './button';
+import { Button } from "./button";
+import { SUMMARY_STEP, TOTAL_STEPS, type getNavigationState } from "@/lib/brief-navigation";
 
-const steps = [
-  { id: 1, label: "Общая" },
-  { id: 2, label: "Жильцы" },
-  { id: 3, label: "Помещения" },
-  { id: 4, label: "Демонтаж" },
-  { id: 5, label: "Монтаж" },
-  { id: 6, label: "Наполнение" },
-  { id: 7, label: "Инженерия" },
-];
+const labels = [
+  "Общая информация",
+  "Жильцы",
+  "Помещения",
+  "Демонтаж",
+  "Монтаж",
+  "Наполнение",
+  "Инженерия",
+] as const;
 
-export const ProgressBar = ({
-  step,
-  onStepClick,
-}: {
+interface ProgressBarProps {
   step: number;
-  onStepClick?: (step: number) => void;
-}) => {
-  const handleStepClick = (targetStep: number) => {
-    // UX практика: позволяем кликать только на пройденные шаги или на один вперед
-    if (targetStep <= step + 1) {
-      onStepClick?.(targetStep);
-    }
-  };
-  
+  navigation: ReturnType<typeof getNavigationState>;
+  onStepClick: (step: number) => void;
+  disabled?: boolean;
+}
+
+export function ProgressBar({
+  step,
+  navigation,
+  onStepClick,
+  disabled = false,
+}: ProgressBarProps) {
+  const { steps, editorStep, completedCount, progress, canExport } = navigation;
+
   return (
-    <>
-      <nav aria-label="Progress" className="w-full mb-4 md:mb-8">
-        <ol className="flex items-center w-full md:gap-2">
-          {steps.map((s, idx) => {
-            const isCompleted = s.id < step;
-            const isActive = s.id === step;
-            return (
-              <li
-                key={s.id}
+    <nav aria-label="Разделы технического задания" className="mb-4 w-full space-y-3">
+      <ol className="flex gap-1 overflow-x-auto px-1 py-1 sm:gap-2">
+        {steps.map((item) => {
+          const label = labels[item.id - 1];
+          const active = step === item.id;
+          const locked = !item.accessible || (editorStep !== null && editorStep !== item.id);
+          const status = item.completed ? "Подтверждён" : item.hasDraft ? "В процессе" : "Не начат";
+          const accessibleLabel = `${String(item.id).padStart(2, "0")}. ${label}. ${status}${locked ? ". Переход недоступен" : ""}`;
+          return (
+            <li key={item.id} className="min-w-11 flex-1 sm:min-w-20">
+              <button
+                type="button"
+                aria-current={active ? "step" : undefined}
+                aria-label={accessibleLabel}
+                title={accessibleLabel}
+                disabled={disabled || locked}
+                onClick={() => onStepClick(item.id)}
                 className={cn(
-                  "relative flex items-center ",
-                  idx !== steps.length - 1 ? "w-full" : "",
+                  "flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-md border px-1 py-2 text-sm",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "disabled:cursor-not-allowed",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-card-foreground",
+                  !active && !locked && "hover:bg-accent hover:text-accent-foreground",
+                  !active && locked && "text-muted-foreground",
                 )}
               >
-                {/* Круг шага */}
-                <Button
-                  size={"icon"}
-                  aria-current={isActive ? "step" : undefined}
-                  onClick={() => handleStepClick(s.id)}
-                  className={cn(
-                    "relative cursor-pointer z-10 flex //h-10 w-10 items-center justify-center rounded-xl border-2 transition-all duration-200",
-                    isCompleted
-                      ? "bg-primary border-primary text-white"
-                      : isActive
-                        ? "border-primary bg-white text-primary ring-4 ring-primary/10 hover:bg-gray-100"
-                        : "border-gray-300 bg-white text-gray-500 hover:border-gray-400",
-                  )}
-                >
-                  {isCompleted ? (
-                    <Check className="h-6 w-6 stroke-[3]" />
-                  ) : (
-                    <span className="text-sm font-bold">{s.id}</span>
-                  )}
-
-                  {/* Подпись (Адаптивная) */}
-                  <span
-                    className={cn(
-                      "absolute -bottom-7 w-max text-[14px] sm:text-xs font-medium transition-colors",
-                      isActive ? "text-primary font-bold" : "text-gray-400",
-                      // На мобилках скрываем все подписи, кроме активной, если мало места
-                      "hidden sm:block",
-                    )}
-                  >
-                    {s.label}
-                  </span>
-                </Button>
-
-                {/* Линия-соединитель */}
-                {idx !== steps.length - 1 && (
-                  <div
-                    className={cn(
-                      "absolute  left-[50%] top-1/2 -z-10 h-[3px] w-full -translate-y-1/2 transition-colors duration-500 rounded-full",
-                      isCompleted ? "bg-primary" : "bg-gray-400",
-                    )}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-      {/* <div
-        className="progress-bar-container flex w-full mb-5"
-        // style={{ display: "flex", marginBottom: 20 }}
+                <span className="flex items-center gap-1 tabular-nums">
+                  {String(item.id).padStart(2, "0")}
+                  {item.completed ? (
+                    <Check className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  ) : item.hasDraft ? (
+                    <CircleDot className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  ) : locked ? (
+                    <Lock className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  ) : null}
+                </span>
+                <span className="hidden text-center text-xs sm:block">{label}</span>
+                {locked && item.completed && <Lock className="size-3" strokeWidth={1.75} aria-hidden="true" />}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span>Подтверждено: {completedCount} из {TOTAL_STEPS}</span>
+        <span className="tabular-nums">{progress}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Подтверждённые разделы"
+        aria-valuemin={0}
+        aria-valuemax={TOTAL_STEPS}
+        aria-valuenow={completedCount}
+        aria-valuetext={`${completedCount} из ${TOTAL_STEPS} (${progress}%)`}
+        className="h-1.5 overflow-hidden rounded-sm bg-muted"
       >
-        {[...Array(totalSteps)].map((_, index) => (
-          <div
-            key={index}
-            style={{
-              flex: 1,
-              height: 8,
-              marginRight: index < totalSteps - 1 ? 8 : 0,
-              borderRadius: 4,
-              backgroundColor: index + 1 <= step ? "#242831" : "#e0e0e0",
-              transition: "background-color 0.3s ease",
-            }}
-            title={`Шаг ${index + 1}`}
-          />
-        ))}
-      </div> */}
-    </>
+        <div className="h-full bg-primary" style={{ width: `${completedCount / TOTAL_STEPS * 100}%` }} />
+      </div>
+      {canExport && step !== SUMMARY_STEP && (
+        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onStepClick(SUMMARY_STEP)}>
+          К документу
+        </Button>
+      )}
+    </nav>
   );
-};
+}

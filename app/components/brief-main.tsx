@@ -1,300 +1,210 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
-import confetti from "canvas-confetti";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { PDFDownloadLink, PDFViewer } from "@react-pdf/renderer";
+import { CheckCircle2 } from "lucide-react";
 import CommonInfoBlock from "./brief-steps/commoninfo-block";
-import { PDFDownloadLink, PDFViewer, StyleSheet } from "@react-pdf/renderer";
-import PDFDocument from "./PDFDocument";
 import ResidentsBlock from "./brief-steps/residents-block";
 import PremisesBlock from "./brief-steps/premises-block";
 import DemolitionBlock from "./brief-steps/demolition-block";
 import ConstructionInfoBlock from "./brief-steps/constructioninfo-block";
 import EquipmentBlock from "./brief-steps/equipment-block";
-import EngineeringBlock from './brief-steps/engineering-block';
+import EngineeringBlock from "./brief-steps/engineering-block";
+import PDFDocument from "./PDFDocument";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
-import { firstDraftStep } from "@/lib/store/drafts";
-import { editorDraftStep } from "@/lib/store/editor-drafts";
-import { CheckCircle2 } from 'lucide-react';
+import {
+  getInitialBriefStep,
+  getNavigationState,
+  parseBriefStep,
+  resolveBriefStep,
+  SUMMARY_STEP,
+} from "@/lib/brief-navigation";
 
-const TOTAL_STEPS = 7;
-
-// Читаем шаг из URL только в браузере (deep-link вида /?step=5).
-// Дальше шаг живёт в состоянии: смена ?step= через history.replaceState
-// не вызывает RSC-запрос к серверу, поэтому навигация работает офлайн.
-const readStepFromUrl = (): number | null => {
-  if (typeof window === "undefined") return null;
-  const raw = new URLSearchParams(window.location.search).get("step");
-  const parsed = raw ? parseInt(raw, 10) : NaN;
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > TOTAL_STEPS + 1) {
-    return null;
-  }
-  return parsed;
-};
-
-// Подписка-заглушка: нужна только для того, чтобы отличить серверный рендер
-// (и первую гидратацию) от клиента. В отличие от useEffect + setState
-// не вызывает каскадных рендеров и не ломает правило react-hooks.
+// Mount the interactive workspace only in the browser, after local hydration.
 const emptySubscribe = () => () => {};
 const useIsClient = () =>
-  useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-const BriefMain: React.FC = () => {
-  // deep-link читаем в инициализаторе: во время гидратации компонент
-  // возвращает null (см. isHydrated), поэтому рассинхрона разметки нет.
-  const [requestedStep, setStep] = useState(() =>
-    editorDraftStep(useBriefStore.getState().editorDraft) ?? readStepFromUrl() ?? 1,
+function BackupRecovery() {
+  const downloadBackup = () => {
+    try {
+      const raw = window.localStorage.getItem("brief-storage");
+      if (!raw) {
+        window.alert("Резервная копия не найдена.");
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "brief-storage-backup.json";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      window.alert("Не удалось прочитать локальное хранилище. Проверьте настройки браузера.");
+    }
+  };
+
+  return (
+    <div role="alert" className="space-y-4 py-8">
+      <h2 className="text-xl font-semibold">Не удалось загрузить черновик</h2>
+      <p>Чтобы не потерять ответы, редактирование остановлено. Попробуйте обновить страницу или сохраните резервную копию, если она доступна.</p>
+      <p className="text-sm text-muted-foreground">Копия может содержать личные данные. Храните её в безопасном месте.</p>
+      <Button type="button" onClick={downloadBackup}>Сохранить резервную копию</Button>
+    </div>
   );
-  const isHydrated = useIsClient();
+}
+
+function BriefWorkspace() {
   const store = useBriefStore();
   const writeStatus = useBriefWriteStatus((state) => state.status);
-  const editorStep = editorDraftStep(store.editorDraft);
-  const step = editorStep ?? requestedStep;
-  const draftStep = editorStep ?? firstDraftStep(store.drafts);
+  const [requestedStep, setRequestedStep] = useState(() => {
+    const state = useBriefStore.getState();
+    const urlStep = parseBriefStep(new URLSearchParams(window.location.search).get("step"));
+    return getInitialBriefStep(state, urlStep, state.lastStep);
+  });
+
+  const navigation = getNavigationState(store);
+  const step = resolveBriefStep(requestedStep, store);
+  const storageError = writeStatus === "error";
+
+  // Reflect the *resolved* step, never an inaccessible requested step.
+  // Native history keeps navigation offline and preserves other URL parameters.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("step") !== String(step)) {
+      url.searchParams.set("step", String(step));
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [step]);
 
   useEffect(() => {
-    if (isHydrated && editorStep !== null) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("step", String(editorStep));
-      window.history.replaceState(null, "", url);
+    if (storageError) return;
+    const state = useBriefStore.getState();
+    if (state.lastStep === step) return;
+    try {
+      state.setLastStep(step);
+    } catch {
+      useBriefWriteStatus.setState({ status: "error" });
     }
-  }, [isHydrated, editorStep]);
+  }, [step, storageError]);
 
-  useEffect(() => {
-    if (step > 7 && isHydrated) {
-      const duration = 3 * 1000; // Анимация длится 3 секунды
-      const animationEnd = Date.now() + duration;
-      const defaults = {
-        startVelocity: 30,
-        spread: 360,
-        ticks: 60,
-        zIndex: 100,
-      };
-
-      const randomInRange = (min: number, max: number) =>
-        Math.random() * (max - min) + min;
-
-      const interval: NodeJS.Timeout = setInterval(function () {
-        const timeLeft = animationEnd - Date.now();
-
-        if (timeLeft <= 0) {
-          return clearInterval(interval);
-        }
-
-        const particleCount = 50 * (timeLeft / duration);
-        // Запускаем конфетти с двух сторон экрана (имитация хлопушек)
-        confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
-        });
-        confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
-        });
-      }, 250);
-
-      // Очистка интервала при размонтировании (если пользователь быстро уйдет со страницы)
-      return () => clearInterval(interval);
-    }
-  }, [step, isHydrated]);
-
-  const goToStep = (nextStep: number) => {
-    nextStep = editorDraftStep(useBriefStore.getState().editorDraft) ?? nextStep;
-    setStep(nextStep);
-    // replaceState, а НЕ router.push: URL обновляется без RSC-запроса к серверу.
-    // С router.push офлайн каждый переход превращался в MPA-перезагрузку
-    // документа с новым query, которого нет в кэше → ошибка «нет подключения».
-    if (typeof window !== "undefined") {
-      const url = nextStep > 1 ? `?step=${nextStep}` : window.location.pathname;
-      window.history.replaceState(null, "", url);
-    }
+  const goToStep = (target: number) => {
+    // Form submit updates Zustand synchronously before calling onNext.
+    // Read fresh state rather than the previous render's navigation result.
+    if (useBriefWriteStatus.getState().status === "error") return;
+    const state = useBriefStore.getState();
+    setRequestedStep(resolveBriefStep(target, state));
   };
 
-  const handleNext = () => {
-    goToStep(step + 1);
-  };
-
-  const handleBack = () => {
-    goToStep(step - 1);
-  };
+  const handleNext = () => goToStep(step + 1);
+  const handleBack = () => goToStep(step - 1);
 
   const handleReset = () => {
     if (!window.confirm("Удалить всё ТЗ и незавершённые ответы на этом устройстве?")) return;
     try {
       store.resetBrief();
-      goToStep(1);
+      setRequestedStep(1);
     } catch {
       useBriefWriteStatus.setState({ status: "error" });
     }
   };
 
-  // Пока хранилище не загрузилось из localStorage (на клиенте), не рендерим форму,
-  // чтобы избежать ошибок гидратации Next.js
-  if (!isHydrated) {
-    return null; // или лоадер <div className="spinner">Загрузка...</div>
-  }
+  const retrySave = () => {
+    try {
+      useBriefStore.getState().retrySave();
+    } catch {
+      useBriefWriteStatus.setState({ status: "error" });
+    }
+  };
 
-  // If a legacy draft failed migration, do not mount editable forms:
-  // the next write could otherwise replace the original stored answers.
-  if (!useBriefStore.persist?.hasHydrated()) {
-    const downloadBackup = () => {
-      try {
-        const raw = window.localStorage.getItem("brief-storage");
-        if (!raw) return;
-        const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "brief-storage-backup.json";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch {
-        window.alert("Не удалось прочитать локальное хранилище. Проверьте настройки браузера.");
-      }
-    };
-
-    return (
-      <div role="alert" className="space-y-4 py-8">
-        <h2 className="text-xl font-semibold">Не удалось загрузить черновик</h2>
-        <p>Чтобы не потерять ответы, редактирование остановлено. Попробуйте обновить страницу или сохраните резервную копию, если она доступна.</p>
-        <p className="text-sm text-muted-foreground">Копия может содержать личные данные. Храните её в безопасном месте.</p>
-        <Button type="button" onClick={downloadBackup}>Сохранить резервную копию</Button>
-      </div>
-    );
-  }
-
-  const styles = StyleSheet.create({
-    downloadButton: {
-      backgroundColor: "tomato",
-      width: "100%",
-      textAlign: "center",
-      color: "white",
-      paddingLeft: 24,
-      paddingRight: 24,
-      paddingTop: 12,
-      paddingBottom: 12,
-      borderRadius: 50,
-      fontWeight: "bold",
-      alignSelf: "center",
-    },
-  });
+  // Keep the old PDF contents; only change the eligibility for export.
+  // Explicit checks also narrow nullable store fields for PDFDocument's props.
+  const summaryDocument =
+    step === SUMMARY_STEP && navigation.canExport && !storageError &&
+    store.commonData && store.residentsData && store.premisesData &&
+    store.demolitionData && store.constructionData && store.equipmentData &&
+    store.engineeringData ? (
+      <PDFDocument
+        commonData={store.commonData}
+        residentsData={store.residentsData}
+        premisesData={store.premisesData}
+        demolitionData={store.demolitionData}
+        constructionData={store.constructionData}
+        equipmentData={store.equipmentData}
+        engineeringData={store.engineeringData}
+      />
+    ) : null;
 
   return (
     <>
-      <ProgressBar step={step} onStepClick={goToStep} />
-      {writeStatus === "error" ? (
+      <ProgressBar
+        step={step}
+        navigation={navigation}
+        disabled={storageError}
+        onStepClick={goToStep}
+      />
+      {storageError ? (
         <div role="alert" className="mb-4 space-y-2 rounded-lg border p-3 text-sm">
           <p>Не удалось сохранить данные на устройстве. Не закрывайте страницу до успешного сохранения.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => {
-            try { store.retrySave(); } catch { useBriefWriteStatus.setState({ status: "error" }); }
-          }}>Повторить сохранение</Button>
+          <Button type="button" variant="outline" size="sm" onClick={retrySave}>
+            Повторить сохранение
+          </Button>
         </div>
       ) : (
         <p role="status" className="mb-3 text-xs text-muted-foreground">
-          {writeStatus === "saved" || draftStep !== null
-            ? "Изменения сохранены на этом устройстве"
+          {writeStatus === "saved" || navigation.completedCount > 0 || navigation.steps.some((item) => item.hasDraft)
+            ? "Данные сохранены на этом устройстве"
             : "Ответы будут автоматически сохраняться на этом устройстве"}
         </p>
       )}
+
       {step === 1 && <CommonInfoBlock onNext={handleNext} />}
       {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
       {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 4 && (
-        <DemolitionBlock onNext={handleNext} onBack={handleBack} />
-      )}
-      {step === 5 && (
-        <ConstructionInfoBlock onNext={handleNext} onBack={handleBack} />
-      )}
+      {step === 4 && <DemolitionBlock onNext={handleNext} onBack={handleBack} />}
+      {step === 5 && <ConstructionInfoBlock onNext={handleNext} onBack={handleBack} />}
       {step === 6 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 7 && (
-        <EngineeringBlock onNext={handleNext} onBack={handleBack} />
-      )}
-      {step > TOTAL_STEPS && draftStep !== null && (
-        <div className="space-y-3 py-8">
-          <h2 className="text-xl font-semibold">Проверьте незавершённые ответы</h2>
-          <p>В черновике есть изменения, которые ещё не подтверждены. Чтобы они попали в документ, завершите раздел.</p>
-          <Button type="button" onClick={() => goToStep(draftStep)}>Продолжить заполнение</Button>
+      {step === 7 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
+
+      {step === SUMMARY_STEP && summaryDocument && store.commonData && (
+        <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-8 text-center">
+          <CheckCircle2 aria-hidden="true" className="size-10 text-primary" strokeWidth={1.75} />
+          <h2 className="text-2xl font-semibold">Техническое задание подготовлено</h2>
+          <p className="text-sm text-muted-foreground">
+            Все семь разделов подтверждены. Вы можете скачать PDF или вернуться к ответам.
+            Неуточнённые пожелания сохраняются в документе.
+          </p>
+          <PDFDownloadLink
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            document={summaryDocument}
+            fileName={`brief_${store.commonData.clientSurname}_${new Date().toISOString().split("T")[0]}.pdf`}
+          >
+            {({ loading, error }) => error ? "Не удалось подготовить PDF" : loading ? "Подготовка документа..." : "Скачать PDF"}
+          </PDFDownloadLink>
+          <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleBack}>
+            Вернуться к ответам
+          </Button>
+          <Button type="button" variant="ghost" className="w-full" onClick={handleReset}>
+            Начать заново
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Информация хранится локально на этом устройстве.
+          </p>
+          <PDFViewer style={{ width: "100%", height: "500px" }} className="hidden md:block">
+            {summaryDocument}
+          </PDFViewer>
         </div>
       )}
-      {step > 7 && draftStep === null && writeStatus !== "error" &&
-        store.commonData &&
-        store.residentsData &&
-        store.premisesData &&
-        store.demolitionData && (
-          <div className="flex flex-col items-center justify-center text-center max-w-md mx-auto py-12 px-4 animate-in fade-in zoom-in duration-500">
-            <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-green-100 shadow-sm border border-green-200">
-              <CheckCircle2 className="size-12 text-green-600" />
-            </div>
-            <h2 className="m-3 text-2xl text-balance font-extrabold tracking-tight text-foreground">
-              Отличная работа! ТЗ готово.
-            </h2>
-            <p className="mb-8 text-sm text-muted-foreground text-balance">
-              Вы успешно заполнили все разделы. Вы можете скачать документ в PDF
-              формате.
-            </p>
-
-            <PDFDownloadLink
-              style={styles.downloadButton}
-              document={
-                <PDFDocument
-                  commonData={store.commonData}
-                  residentsData={store.residentsData || undefined}
-                  premisesData={store.premisesData || undefined}
-                  constructionData={store.constructionData || undefined}
-                  demolitionData={store.demolitionData || undefined}
-                  equipmentData={store.equipmentData || undefined}
-                  engineeringData={store.engineeringData || undefined}
-                />
-              }
-              fileName={`brief_${store.commonData.clientSurname}_${
-                new Date().toISOString().split("T")[0]
-              }.pdf`}
-            >
-              {({ loading }) => (
-                <>
-                  {/* <Button className="flex-1 sm:flex-none" disabled={loading}> */}
-                  {loading ? "Подготовка документа..." : "Скачать PDF"}
-                  {/* </Button> */}
-                </>
-              )}
-            </PDFDownloadLink>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={handleReset}
-              className="rounded-full w-full mt-4"
-            >
-              Начать заново
-            </Button>
-            <small className="p-4 leading-4 text-muted-foreground">
-              Информация сохранена на вашем устройстве и будет доступна при
-              следующем посещении.
-            </small>
-            {/* Temp PDF prewiew */}
-            <PDFViewer
-              style={{ width: "100%", height: "500px" }}
-              className="hidden md:block"
-            >
-              <PDFDocument
-                commonData={store.commonData}
-                residentsData={store.residentsData || undefined}
-                premisesData={store.premisesData || undefined}
-                constructionData={store.constructionData || undefined}
-                demolitionData={store.demolitionData || undefined}
-                equipmentData={store.equipmentData || undefined}
-                engineeringData={store.engineeringData || undefined}
-              />
-            </PDFViewer>
-          </div>
-        )}
     </>
   );
-};
+}
 
-export default BriefMain;
+export default function BriefMain() {
+  const isClient = useIsClient();
+  if (!isClient) return null;
+  // Do not mount anything that can persist a new draft if migration failed.
+  if (!useBriefStore.persist?.hasHydrated()) return <BackupRecovery />;
+  return <BriefWorkspace />;
+}
