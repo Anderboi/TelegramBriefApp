@@ -1,15 +1,8 @@
-const AnimatedArea = ({ children, formWatch }: any) => {
-  return (
-    <div
-      className={`grid transition-all duration-300 ease-in-out ${
-        formWatch
-          ? "grid-rows-[1fr] opacity-100 mt-4"
-          : "grid-rows-[0fr] opacity-0"
-      }`}
-    >
-      <div className="overflow-hidden">{children}</div>
-    </div>
-  );
-};
+import type { ReactNode } from "react";
+
+// Keep the form values mounted, but remove hidden controls from layout and Tab order.
+const AnimatedArea = ({ children, formWatch }: { children: ReactNode; formWatch?: boolean }) => (
+  <div hidden={!formWatch}>{children}</div>
+);
 
 export default AnimatedArea;

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray } from "react-hook-form";
+import { useFieldArray, useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { ResidentsFormValues, ResidentsSchema } from "@/lib/schemas";
 import { toast } from "sonner";
@@ -54,9 +54,6 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
 
   const {
     control,
-    watch,
-    reset,
-    handleSubmit,
     formState: { errors },
   } = form;
 
@@ -78,7 +75,7 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
     name: "children",
   });
 
-  const watchHasPets = watch("hasPets");
+  const watchHasPets = useWatch({ control, name: "hasPets" });
 
   function onSubmit(data: ResidentsFormValues) {
     try {
@@ -101,19 +98,20 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
           <FormBlock title="Взрослые">
             <>
               {adultFields.map((block, index) => (
-                <div key={block.id} className="flex items-end space-x-2">
+                <div key={block.id} className="grid grid-cols-[minmax(0,1fr)_44px] items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px]">
                   <FormField
                     control={control}
                     name={`adults.${index}.height`}
                     render={({ field }) => (
                       <FormItem className="w-full">
-                        <FormLabel>Рост</FormLabel>
+                        <FormLabel>Рост, см</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
-                            min={80}
-                            max={280}
-                            placeholder="Рост (см)"
+                            min={1}
+                            max={250}
+                            value={field.value === 0 ? "" : field.value}
+                            placeholder="Например, 175"
                             type="number"
                             inputMode="numeric"
                             onFocus={(e) => e.target.select()}
@@ -130,31 +128,28 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
                     control={control}
                     name={`adults.${index}.gender`}
                     render={({ field }) => (
-                      <FormItem className="w-full">
+                      <FormItem className="col-start-1 min-w-0 sm:col-start-2 sm:row-start-1">
                         <FormLabel>Пол</FormLabel>
-                        <FormControl>
-                          <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Пол" />
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="w-full" onBlur={field.onBlur} ref={field.ref}>
+                              <SelectValue placeholder="Выберите" />
                             </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="male">Мужской</SelectItem>
-                              <SelectItem value="female">Женский</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="male">Мужской</SelectItem>
+                            <SelectItem value="female">Женский</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </FormItem>
                     )}
                   />
-                  <RemoveIconButton onClick={() => removeAdult(index)} />
+                  <RemoveIconButton className="col-start-2 row-start-1 mt-[26px] sm:col-start-3" label={`Удалить взрослого ${index + 1}`} onClick={() => removeAdult(index)} />
                 </div>
               ))}
               <Button
                 type="button"
-                variant="default"
+                variant="outline"
                 className="w-full"
                 onClick={() => addAdult({ height: 0, gender: "" })}
               >
@@ -162,7 +157,7 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
               </Button>
 
               {errors.adults && (
-                <p className="text-red-600">{errors.adults.message}</p>
+                <p className="text-destructive text-sm">{errors.adults.message}</p>
               )}
             </>
           </FormBlock>
@@ -170,7 +165,7 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
           {/* Дети */}
           <FormBlock title="Дети">
             {childFields.map((field, index) => (
-              <div key={field.id} className="flex items-end space-x-2">
+              <div key={field.id} className="grid grid-cols-[minmax(0,1fr)_44px] items-start gap-x-3 gap-y-2">
                 <FormField
                   control={control}
                   name={`children.${index}.age`}
@@ -192,20 +187,21 @@ const ResidentsBlock: React.FC<ResidentsBlockProps> = ({ onNext, onBack }) => {
                           onFocus={(e) => e.target.select()}
                         />
                       </FormControl>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
-                <RemoveIconButton onClick={() => removeChild(index)} />
+                <RemoveIconButton className="col-start-2 row-start-1 mt-[26px]" label={`Удалить ребёнка ${index + 1}`} onClick={() => removeChild(index)} />
                 
               </div>
             ))}
             <Button
               className="w-full"
               type="button"
-              variant="default"
+              variant="outline"
               onClick={() => addChild({ age: 0 })}
             >
-              Добавить ребенка
+              Добавить ребёнка
             </Button>
           </FormBlock>
 

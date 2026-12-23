@@ -1,23 +1,11 @@
-import React from "react";
+import type { ReactNode } from "react";
 
-function FormBlock({
-  title,
-  children,
-}: {
-  title?: string;
-  children: React.ReactNode;
-}) {
+function FormBlock({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <>
-      {title && (
-        <h3 className="font-bold px-2 py-1 //text-lg text-secondary-foreground">
-          {title}
-        </h3>
-      )}
-      <section className="p-4 space-y-4 rounded-3xl //shadow-xl bg-background dark:border dark:shadow-none">
-        {children}
-      </section>
-    </>
+    <section className="flex min-w-0 flex-col gap-3">
+      {title && <h3 className="text-lg font-semibold leading-[1.35] text-foreground">{title}</h3>}
+      {children}
+    </section>
   );
 }
 

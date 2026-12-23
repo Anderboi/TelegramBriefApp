@@ -1,18 +1,10 @@
-import React from "react";
+import type { ReactNode } from "react";
 
-const BriefBlockMain = ({
-  children,
-  title,
-}: {
-  children: React.ReactNode;
-  title: string;
-}) => {
-  return (
-    <div className="space-y-2 md:space-y-4">
-      <h2 className="text-xl md:text-2xl font-bold">{title}</h2>
-      {children}
-    </div>
-  );
-};
+const BriefBlockMain = ({ children, title }: { children: ReactNode; title: string }) => (
+  <div className="grid w-full min-w-0 gap-6">
+    <h2 className="text-2xl font-medium leading-tight text-foreground">{title}</h2>
+    {children}
+  </div>
+);
 
 export default BriefBlockMain;

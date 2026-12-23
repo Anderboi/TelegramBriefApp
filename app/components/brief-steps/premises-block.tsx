@@ -125,21 +125,21 @@ const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
     <article
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-2 pb-4 border-b last:border-b-0 bg-white relative ${
-        isDragging ? "shadow-md rounded-lg p-2 border" : ""
+      className={`flex items-center gap-2 rounded-lg border border-border bg-card p-2 relative ${
+        isDragging ? "shadow-md" : ""
       }`}
     >
       {/* Кнопка (грип) за которую тянем */}
       <div
         {...attributes}
         {...listeners}
-        className="cursor-grab text-gray-300 hover:text-gray-500 touch-none"
+        className="flex h-11 w-8 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground touch-none"
       >
-        <GripVertical size={20} />
+        <GripVertical aria-hidden="true" size={20} strokeWidth={1.75} />
       </div>
 
       {/* Выводим index + 1 вместо room.order для всегда правильной визуальной последовательности */}
-      <span className="px-1 w-5 text-center text-sm font-medium">
+      <span className="w-5 shrink-0 text-center font-mono text-sm text-muted-foreground">
         {index + 1}
       </span>
 
@@ -147,10 +147,12 @@ const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
         control={form.control}
         name={`rooms.${index}.name`}
         render={({ field }) => (
-          <FormItem className="relative w-full">
+          <FormItem className="relative min-w-0 flex-1">
             <FormControl>
               <StyledSelect
                 placeholder="Помещение..."
+                aria-label={`Название помещения ${index + 1}`}
+                onBlur={field.onBlur}
                 options={options}
                 onChange={(val) => handleRoomNameChange(val, index)}
                 value={
@@ -164,7 +166,7 @@ const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
           </FormItem>
         )}
       />
-      <RemoveIconButton onClick={onRemove} />
+      <RemoveIconButton label={`Удалить помещение ${index + 1}`} onClick={onRemove} />
     </article>
   );
 };
@@ -259,7 +261,11 @@ const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
   };
 
   const handleRoomNameChange = (value: string | null, index: number) => {
-    if (!value) return;
+    if (!value) {
+      form.setValue(`rooms.${index}.name`, "", { shouldDirty: true });
+      form.setValue(`rooms.${index}.type`, undefined, { shouldDirty: true });
+      return;
+    }
     form.setValue(`rooms.${index}.name`, value);
 
     const detectedType = autoDetectRoomType(value);

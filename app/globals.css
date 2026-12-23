@@ -80,3 +80,24 @@
     line-height: 1.5;
   }
 }
+
+/* Brief keyboard focus */
+/* Unlayered intentionally: keep a visible outline even when a legacy
+   Tailwind utility resets outline-style. */
+:where(button, input, textarea, select, a[href], [tabindex]):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.brief-combobox__control--is-focused {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+/* React Select renders a nested text input; the entire control is focused. */
+.brief-combobox__control--is-focused input:focus-visible {
+  outline: none;
+}
+
+html {
+  scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}

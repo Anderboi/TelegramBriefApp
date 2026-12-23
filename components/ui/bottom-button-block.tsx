@@ -1,37 +1,17 @@
 import { Button } from "./button";
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from "lucide-react";
 
-const BottomButtonBlock = ({
-  onBack,
-  submitText = "Далее",
-}: {
-  onBack?: () => void;
-  submitText?: string;
-}) => {
-  return (
-    <div className="fixed //z-[99999] z-2 bottom-4 left-4 right-4 sm:left-6 sm:right-6 sm:bottom-6 rounded-full sm:rounded-2xl p-4 shadow-2xl bg-background/20 backdrop-blur-md border-t dark:bg-black/90 flex justify-between gap-4">
+const BottomButtonBlock = ({ onBack, submitText = "Далее" }: { onBack?: () => void; submitText?: string }) => (
+  <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 pb-[calc(12px_+_env(safe-area-inset-bottom,0px))] md:px-6">
+    <div className="mx-auto flex w-full max-w-[852px] items-center gap-3">
       {onBack && (
-        <Button
-          variant="ghost"
-          type="button"
-          className="max-sm:rounded-full cursor-pointer"
-          onClick={onBack}
-          disabled={false}
-          size="lg"
-        >
-          <ChevronLeft className="size-5" />
-          Назад
+        <Button variant="outline" type="button" onClick={onBack} size="lg">
+          <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.75} />Назад
         </Button>
       )}
-      <Button
-        type="submit"
-        size="lg"
-        className="flex-1 max-sm:rounded-full cursor-pointer"
-      >
-        {submitText}
-      </Button>
+      <Button type="submit" size="lg" className="min-w-0 flex-1">{submitText}</Button>
     </div>
-  );
-};
+  </div>
+);
 
 export default BottomButtonBlock;

@@ -69,7 +69,7 @@ const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
               control={form.control}
               name="planChange"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between">
+                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
                   <FormLabel>Демонтаж перегородок</FormLabel>
                   <FormControl>
                     <Switch
@@ -107,7 +107,7 @@ const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
               control={form.control}
               name="entranceDoorChange"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between">
+                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
                   <FormLabel>Замена входной двери</FormLabel>
                   <FormControl>
                     <Switch
@@ -147,7 +147,7 @@ const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
               control={form.control}
               name="windowsChange"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between">
+                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
                   <FormLabel>Замена окон</FormLabel>
                   <FormControl>
                     <Switch
@@ -185,7 +185,7 @@ const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
               control={form.control}
               name="furnitureDemolition"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between">
+                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
                   <FormLabel>Демонтаж встроенной мебели</FormLabel>
                   <FormControl>
                     <Switch
@@ -224,7 +224,7 @@ const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
               control={form.control}
               name="isOther"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between">
+                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
                   <FormLabel>Другие демонтируемые элементы</FormLabel>
                   <FormControl>
                     <Switch

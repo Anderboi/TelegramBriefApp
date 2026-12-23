@@ -1,22 +1,12 @@
+import type { ReactNode } from "react";
 import { Button } from "./ui/button";
 import { Plus } from "lucide-react";
 
-interface AddButtonProps {
-  children: any;
-  onClick: () => void;
-}
-
-const AddButton = ({ children, onClick }: AddButtonProps) => {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      className="w-full border-dashed border-2 border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
-      onClick={onClick}
-    >
-      <Plus className="mr-2 size-4" /> {children}
-    </Button>
-  );
-};
+interface AddButtonProps { children: ReactNode; onClick: () => void }
+const AddButton = ({ children, onClick }: AddButtonProps) => (
+  <Button type="button" variant="outline" className="h-11 w-full" onClick={onClick}>
+    <Plus aria-hidden="true" className="size-5" strokeWidth={1.75} />{children}
+  </Button>
+);
 
 export default AddButton;
