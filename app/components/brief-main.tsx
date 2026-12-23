@@ -13,6 +13,8 @@ import EngineeringBlock from "./brief-steps/engineering-block";
 import PDFDocument from "./PDFDocument";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
+import { BriefFileActions } from "@/components/brief-file-actions";
+import type { BriefFileData } from "@/lib/brief-file";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import {
   getInitialBriefStep,
@@ -27,7 +29,7 @@ const emptySubscribe = () => () => {};
 const useIsClient = () =>
   useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-function BackupRecovery() {
+function BackupRecovery({ rollbackFailed = false }: { rollbackFailed?: boolean }) {
   const downloadBackup = () => {
     try {
       const raw = window.localStorage.getItem("brief-storage");
@@ -49,18 +51,25 @@ function BackupRecovery() {
   return (
     <div role="alert" className="space-y-4 py-8">
       <h2 className="text-xl font-semibold">Не удалось загрузить черновик</h2>
-      <p>Чтобы не потерять ответы, редактирование остановлено. Попробуйте обновить страницу или сохраните резервную копию, если она доступна.</p>
+      <p>{rollbackFailed
+        ? "Не удалось восстановить прежнее ТЗ после ошибки импорта. Редактирование остановлено. Сохраните доступную резервную копию, если она есть, прежде чем обновлять страницу."
+        : "Чтобы не потерять ответы, редактирование остановлено. Попробуйте обновить страницу или сохраните резервную копию, если она доступна."}</p>
       <p className="text-sm text-muted-foreground">Копия может содержать личные данные. Храните её в безопасном месте.</p>
       <Button type="button" onClick={downloadBackup}>Сохранить резервную копию</Button>
     </div>
   );
 }
 
-function BriefWorkspace() {
+function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
+  initialStep: number | null;
+  onImported: (data: BriefFileData) => void;
+  onRecoveryRequired: () => void;
+}) {
   const store = useBriefStore();
   const writeStatus = useBriefWriteStatus((state) => state.status);
   const [requestedStep, setRequestedStep] = useState(() => {
     const state = useBriefStore.getState();
+    if (initialStep !== null) return resolveBriefStep(initialStep, state);
     const urlStep = parseBriefStep(new URLSearchParams(window.location.search).get("step"));
     return getInitialBriefStep(state, urlStep, state.lastStep);
   });
@@ -160,6 +169,8 @@ function BriefWorkspace() {
         </p>
       )}
 
+      <BriefFileActions onImported={onImported} onRecoveryRequired={onRecoveryRequired} />
+
       {step === 1 && <CommonInfoBlock onNext={handleNext} />}
       {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
       {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
@@ -203,8 +214,20 @@ function BriefWorkspace() {
 
 export default function BriefMain() {
   const isClient = useIsClient();
+  const [workspace, setWorkspace] = useState<{ revision: number; step: number | null }>({ revision: 0, step: null });
+  const [recoveryRequired, setRecoveryRequired] = useState(false);
   if (!isClient) return null;
+  if (recoveryRequired) return <BackupRecovery rollbackFailed />;
   // Do not mount anything that can persist a new draft if migration failed.
   if (!useBriefStore.persist?.hasHydrated()) return <BackupRecovery />;
-  return <BriefWorkspace />;
+  return <BriefWorkspace
+    key={workspace.revision}
+    initialStep={workspace.step}
+    onImported={(data) => {
+      // RHF caches defaultValues: remount even if the imported step is unchanged.
+      const step = getInitialBriefStep(data, null, data.lastStep);
+      setWorkspace((previous) => ({ revision: previous.revision + 1, step }));
+    }}
+    onRecoveryRequired={() => setRecoveryRequired(true)}
+  />;
 }

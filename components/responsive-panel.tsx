@@ -17,6 +17,7 @@ import {
   SheetTitle,
 } from "./ui/sheet";
 import { Button } from "./ui/button";
+import { BriefExportButton } from "./brief-file-actions";
 
 interface ResponsivePanelProps {
   children: React.ReactNode;
@@ -45,7 +46,12 @@ export function ResponsivePanel({
       Сохранить и закрыть
     </Button>
   );
-  const notice = persistedEditor ? <EditorSaveNotice /> : null;
+  const notice = persistedEditor ? (
+    <div className="space-y-2">
+      <EditorSaveNotice />
+      <div className="px-4"><BriefExportButton /></div>
+    </div>
+  ) : null;
 
   if (isDesktop) {
     return (
