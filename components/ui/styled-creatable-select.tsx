@@ -17,7 +17,8 @@ type StyledSelectProps = Omit<CreatableProps<StyledSelectOption, false, Group>, 
 const subscribe = () => () => {};
 const classNamesStyled: ClassNamesConfig<StyledSelectOption, false, Group> = {
   control: (state) => cn(
-    "min-h-11 w-full rounded-md border border-input bg-card px-3 text-base text-card-foreground",
+    "min-h-11 w-full rounded-md border border-input bg-card px-3 text-base text-card-foreground transition-colors duration-[var(--motion-fast)] motion-reduce:transition-none",
+    (state.selectProps["aria-invalid"] === true || state.selectProps["aria-invalid"] === "true") && "border-destructive",
     state.isDisabled && "bg-disabled text-disabled-foreground",
   ),
   valueContainer: () => "min-w-0",
@@ -30,8 +31,8 @@ const classNamesStyled: ClassNamesConfig<StyledSelectOption, false, Group> = {
   menu: () => "mt-1 rounded-lg border border-border bg-popover text-popover-foreground shadow-md",
   menuList: () => "p-1",
   option: (state) => cn(
-    "min-h-10 cursor-pointer rounded-sm px-3 py-2 text-sm",
-    state.isSelected ? "bg-primary text-primary-foreground" : state.isFocused ? "bg-accent text-accent-foreground" : "text-popover-foreground",
+    "min-h-11 cursor-pointer rounded-sm px-3 py-2 text-sm",
+    state.isFocused ? "bg-primary text-primary-foreground" : state.isSelected ? "bg-muted font-medium text-foreground" : "text-popover-foreground",
     state.isDisabled && "cursor-not-allowed opacity-50",
   ),
   noOptionsMessage: () => "px-3 py-2 text-sm text-muted-foreground",

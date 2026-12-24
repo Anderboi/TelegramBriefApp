@@ -272,18 +272,19 @@ export default function EquipmentBlock({
                   <AccordionItem
                     value={roomField.id}
                     key={roomField.id}
-                    className="rounded-3xl px-4 bg-card"
+                    className="rounded-lg border border-border px-4 bg-card"
                   >
                     <AccordionTrigger className="hover:no-underline py-4">
                       <div className="flex items-center justify-between w-full pr-4">
                         <span className="font-semibold text-left">
-                          {activeRoom ? roomLabel(activeRoom) : `Требуется уточнить: ${currentRoom.room_name}`}
+                          {activeRoom
+                            ? roomLabel(activeRoom)
+                            : `Требуется уточнить: ${currentRoom.room_name}`}
                         </span>
                         {equipmentList.length > 0 && (
                           <span className="text-xs bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full ml-2">
                             {equipmentList.reduce(
-                              (acc, curr) =>
-                                acc + (curr.quantity || 1),
+                              (acc, curr) => acc + (curr.quantity || 1),
                               0,
                             )}{" "}
                             шт.
@@ -369,53 +370,72 @@ export default function EquipmentBlock({
 
                       {!activeRoom ? (
                         <div className="space-y-2 rounded-md border p-3 text-sm">
-                          <p>Эти предметы сохранены, но их помещение необходимо уточнить.</p>
-                          <Label htmlFor={`reassign-${roomField.id}`}>Перенести все предметы</Label>
-                          <select id={`reassign-${roomField.id}`} className="w-full rounded-md border bg-background p-2 text-base" value="" onChange={(event) => reassignGroup(currentRoom.room_id, event.target.value)}>
+                          <p>
+                            Эти предметы сохранены, но их помещение необходимо
+                            уточнить.
+                          </p>
+                          <Label htmlFor={`reassign-${roomField.id}`}>
+                            Перенести все предметы
+                          </Label>
+                          <select
+                            id={`reassign-${roomField.id}`}
+                            className="w-full rounded-md border bg-background p-2 text-base"
+                            value=""
+                            onChange={(event) =>
+                              reassignGroup(
+                                currentRoom.room_id,
+                                event.target.value,
+                              )
+                            }
+                          >
                             <option value="">Выберите помещение</option>
-                            {(premisesData?.rooms ?? []).map((room) => <option key={room.roomId} value={room.roomId}>{roomLabel(room)}</option>)}
+                            {(premisesData?.rooms ?? []).map((room) => (
+                              <option key={room.roomId} value={room.roomId}>
+                                {roomLabel(room)}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       ) : (
-                      <div className="space-y-3">
-                        <Label className="text-xs text-muted-foreground">
-                          Быстрое добавление (кликните, чтобы добавить +1)
-                        </Label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {QUICK_ADD_TEMPLATES.map((template) => (
-                            <Button
-                              key={template.name}
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="text-xs h-7 rounded-full bg-background"
-                              onClick={() =>
-                                handleQuickAdd(
-                                  currentRoom.room_id,
-                                  index,
-                                  template.name,
-                                  template.category,
-                                )
-                              }
-                            >
-                              <Plus className="h-3 w-3 mr-1" />
-                              {template.name}
-                            </Button>
-                          ))}
-                        </div>
+                        <div className="space-y-3">
+                          <Label className="text-xs text-muted-foreground">
+                            Быстрое добавление (кликните, чтобы добавить +1)
+                          </Label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {QUICK_ADD_TEMPLATES.map((template) => (
+                              <Button
+                                key={template.name}
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="text-xs h-7 rounded-full bg-background"
+                                onClick={() =>
+                                  handleQuickAdd(
+                                    currentRoom.room_id,
+                                    index,
+                                    template.name,
+                                    template.category,
+                                  )
+                                }
+                              >
+                                <Plus className="h-3 w-3 mr-1" />
+                                {template.name}
+                              </Button>
+                            ))}
+                          </div>
 
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          className="w-full mt-2 border-dashed border"
-                          onClick={() =>
-                            handleAddNewCustom(currentRoom.room_id, index)
-                          }
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Добавить свой предмет / Указать детали
-                        </Button>
-                      </div>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="w-full mt-2 border-dashed border"
+                            onClick={() =>
+                              handleAddNewCustom(currentRoom.room_id, index)
+                            }
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Добавить свой предмет / Указать детали
+                          </Button>
+                        </div>
                       )}
                     </AccordionContent>
                   </AccordionItem>

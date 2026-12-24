@@ -257,7 +257,7 @@ export default function EngineeringBlock({
                   <AccordionItem
                     value={cat.key}
                     key={cat.key}
-                    className="rounded-3xl px-4 bg-card"
+                    className="rounded-lg border border-border px-4 bg-card"
                   >
                     <AccordionTrigger className="hover:no-underline py-4">
                       <div className="flex items-center justify-between w-full pr-4">
@@ -286,7 +286,14 @@ export default function EngineeringBlock({
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-1 leading-snug">
                                   {item.rooms.length > 0
-                                    ? item.rooms.map((ref) => formatRoomReference(ref, availableRooms)).join(", ")
+                                    ? item.rooms
+                                        .map((ref) =>
+                                          formatRoomReference(
+                                            ref,
+                                            availableRooms,
+                                          ),
+                                        )
+                                        .join(", ")
                                     : "Помещения не выбраны"}
                                 </p>
                               </div>
@@ -318,7 +325,7 @@ export default function EngineeringBlock({
                         type="button"
                         variant="secondary"
                         onClick={() => handleOpenGuide(cat.key)}
-                        className="border border-dashed bg-secondary/50 text-sm h-auto w-full cursor-pointer"
+                        className="border border-dashed bg-secondary/50 text-sm w-full min-h-11 cursor-pointer"
                       >
                         📖 Помощь в выборе
                       </Button>

@@ -221,7 +221,7 @@ export default function ConstructionInfoBlock({
                   <AccordionItem
                     value={section.key}
                     key={section.key}
-                    className="rounded-3xl px-4 bg-card"
+                    className="rounded-lg border border-border px-4 bg-card"
                   >
                     <AccordionTrigger className="hover:no-underline py-4">
                       <div className="flex items-center justify-between w-full pr-4">
@@ -236,49 +236,60 @@ export default function ConstructionInfoBlock({
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="pt-2 pb-4 space-y-4">
-                      {items.map((item, idx) => item ? (
-                        <div
-                          key={idx}
-                          className="flex items-start justify-between p-3 rounded-xl bg-secondary/20 border gap-3"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm truncate">
-                              {item.material || "Материал не указан"}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                              {item.rooms?.length > 0
-                                ? item.rooms.map((ref) => formatRoomReference(ref, availableRooms)).join(", ")
-                                : "Помещения не выбраны"}
-                            </p>
+                      {items.map((item, idx) =>
+                        item ? (
+                          <div
+                            key={idx}
+                            className="flex items-start justify-between p-3 rounded-xl bg-secondary/20 border gap-3"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-sm truncate">
+                                {item.material || "Материал не указан"}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                                {item.rooms?.length > 0
+                                  ? item.rooms
+                                      .map((ref) =>
+                                        formatRoomReference(
+                                          ref,
+                                          availableRooms,
+                                        ),
+                                      )
+                                      .join(", ")
+                                  : "Помещения не выбраны"}
+                              </p>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                onClick={() =>
+                                  handleEdit(section.key, idx, item)
+                                }
+                              >
+                                <Settings2 className="size-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 text-muted-foreground hover:text-destructive"
+                                onClick={() => handleDelete(section.key, idx)}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="size-8"
-                              onClick={() => handleEdit(section.key, idx, item)}
-                            >
-                              <Settings2 className="size-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="size-8 text-muted-foreground hover:text-destructive"
-                              onClick={() => handleDelete(section.key, idx)}
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ) : null)}
+                        ) : null,
+                      )}
 
                       <Button
                         type="button"
                         variant="secondary"
                         onClick={() => handleOpenGuide(section.key)}
-                        className="//rounded-xl border border-dashed bg-secondary/50 text-sm h-auto w-full cursor-pointer"
+                        className="//rounded-xl border border-dashed bg-secondary/50 text-sm w-full min-h-11 cursor-pointer"
                       >
                         📖 Помощь в выборе
                       </Button>
