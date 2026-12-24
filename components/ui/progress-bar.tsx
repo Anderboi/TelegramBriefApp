@@ -1,19 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Check, CircleDot, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { SUMMARY_STEP, TOTAL_STEPS, type getNavigationState } from "@/lib/brief-navigation";
 
-const labels = [
-  "Общая информация",
-  "Жильцы",
-  "Помещения",
-  "Демонтаж",
-  "Монтаж",
-  "Наполнение",
-  "Инженерия",
-] as const;
+const labels = ["Общая информация", "Жильцы", "Помещения", "Демонтаж", "Монтаж", "Наполнение", "Инженерия"] as const;
 
 interface ProgressBarProps {
   step: number;
@@ -22,17 +15,25 @@ interface ProgressBarProps {
   disabled?: boolean;
 }
 
-export function ProgressBar({
-  step,
-  navigation,
-  onStepClick,
-  disabled = false,
-}: ProgressBarProps) {
+export function ProgressBar({ step, navigation, onStepClick, disabled = false }: ProgressBarProps) {
   const { steps, editorStep, completedCount, progress, canExport } = navigation;
+  const sequence = useRef<HTMLOListElement>(null);
+  const activeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const list = sequence.current;
+    const active = activeButton.current;
+    if (!list || !active) return;
+    const outer = list.getBoundingClientRect();
+    const inner = active.getBoundingClientRect();
+    // Scroll only the step strip; do not move the form vertically.
+    if (inner.left < outer.left + 4) list.scrollLeft += inner.left - outer.left - 4;
+    else if (inner.right > outer.right - 4) list.scrollLeft += inner.right - outer.right + 4;
+  }, [step]);
 
   return (
-    <nav aria-label="Разделы технического задания" className="mb-4 w-full space-y-3">
-      <ol className="flex gap-1 overflow-x-auto px-1 py-1 sm:gap-2">
+    <nav aria-label="Разделы технического задания" className="mb-6 w-full min-w-0 space-y-2 sm:mb-8">
+      <ol ref={sequence} className="grid grid-cols-[repeat(7,minmax(44px,1fr))] gap-1 overflow-x-auto p-1 sm:gap-2">
         {steps.map((item) => {
           const label = labels[item.id - 1];
           const active = step === item.id;
@@ -40,8 +41,9 @@ export function ProgressBar({
           const status = item.completed ? "Подтверждён" : item.hasDraft ? "В процессе" : "Не начат";
           const accessibleLabel = `${String(item.id).padStart(2, "0")}. ${label}. ${status}${locked ? ". Переход недоступен" : ""}`;
           return (
-            <li key={item.id} className="min-w-11 flex-1 sm:min-w-20">
+            <li key={item.id} className="min-w-0">
               <button
+                ref={active ? activeButton : undefined}
                 type="button"
                 aria-current={active ? "step" : undefined}
                 aria-label={accessibleLabel}
@@ -49,28 +51,22 @@ export function ProgressBar({
                 disabled={disabled || locked}
                 onClick={() => onStepClick(item.id)}
                 className={cn(
-                  "flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-md border px-1 py-2 text-sm",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  "disabled:cursor-not-allowed",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-card-foreground",
-                  !active && !locked && "hover:bg-accent hover:text-accent-foreground",
-                  !active && locked && "text-muted-foreground",
+                  "flex w-full flex-col items-center gap-1 group rounded-sm text-sm font-medium disabled:cursor-not-allowed",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
                 )}
               >
-                <span className="flex items-center gap-1 tabular-nums">
+                <span className={cn(
+                  "flex h-11 w-full shrink-0 items-center justify-center gap-0.5 rounded-sm border border-transparent font-mono text-sm tabular-nums sm:gap-1",
+                  active ? "bg-primary text-primary-foreground" : item.completed ? "bg-sage text-[#22261F]" : "bg-muted text-foreground",
+                  !active && !locked && "group-hover:border-input",
+                  !active && locked && "border-border",
+                )}>
                   {String(item.id).padStart(2, "0")}
-                  {item.completed ? (
-                    <Check className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  ) : item.hasDraft ? (
-                    <CircleDot className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  ) : locked ? (
-                    <Lock className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  ) : null}
+                  {locked ? <Lock className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : item.completed ? <Check className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : item.hasDraft ? <CircleDot className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : null}
                 </span>
-                <span className="hidden text-center text-xs sm:block">{label}</span>
-                {locked && item.completed && <Lock className="size-3" strokeWidth={1.75} aria-hidden="true" />}
+                <span className={cn("hidden h-9 w-full items-start justify-center text-center text-xs leading-[1.4] sm:flex", active ? "text-foreground" : "text-muted-foreground")}>
+                  {label}
+                </span>
               </button>
             </li>
           );
@@ -80,19 +76,11 @@ export function ProgressBar({
         <span>Подтверждено: {completedCount} из {TOTAL_STEPS}</span>
         <span className="tabular-nums">{progress}%</span>
       </div>
-      <div
-        role="progressbar"
-        aria-label="Подтверждённые разделы"
-        aria-valuemin={0}
-        aria-valuemax={TOTAL_STEPS}
-        aria-valuenow={completedCount}
-        aria-valuetext={`${completedCount} из ${TOTAL_STEPS} (${progress}%)`}
-        className="h-1.5 overflow-hidden rounded-sm bg-muted"
-      >
-        <div className="h-full bg-primary" style={{ width: `${completedCount / TOTAL_STEPS * 100}%` }} />
+      <div role="progressbar" aria-label="Подтверждённые разделы" aria-valuemin={0} aria-valuemax={TOTAL_STEPS} aria-valuenow={completedCount} aria-valuetext={`${completedCount} из ${TOTAL_STEPS} (${progress}%)`} className="h-1 overflow-hidden bg-muted">
+        <div className="h-full bg-primary transition-[width] duration-[var(--motion-fast)] motion-reduce:transition-none" style={{ width: `${completedCount / TOTAL_STEPS * 100}%` }} />
       </div>
       {canExport && step !== SUMMARY_STEP && (
-        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onStepClick(SUMMARY_STEP)}>
+        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onStepClick(SUMMARY_STEP)} className="min-h-11 sm:min-h-8">
           К документу
         </Button>
       )}

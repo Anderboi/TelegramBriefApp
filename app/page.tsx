@@ -3,8 +3,8 @@ import BriefMain from "./components/brief-main";
 
 export default function Home() {
   return (
-    <main className="pt-10 md:pt-20 pb-[calc(112px_+_env(safe-area-inset-bottom,0px))] min-h-screen bg-background flex md:gap-4 flex-col justify-start m-auto items-center lg:w-[900px] px-4 md:px-6 md:rounded-2xl">
-      <Suspense fallback={<div>Загрузка...</div>}>
+    <main className="mx-auto min-h-dvh w-full max-w-[960px] bg-background px-4 pt-4 pb-[calc(112px_+_env(safe-area-inset-bottom,0px))] sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
+      <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Загрузка…</p>}>
         <BriefMain />
       </Suspense>
     </main>

@@ -55,9 +55,10 @@ export function BriefExportButton({ disabled = false }: { disabled?: boolean }) 
 interface BriefFileActionsProps {
   onImported: (data: BriefFileData) => void;
   onRecoveryRequired: () => void;
+  onImportError?: () => void;
 }
 
-export function BriefFileActions({ onImported, onRecoveryRequired }: BriefFileActionsProps) {
+export function BriefFileActions({ onImported, onRecoveryRequired, onImportError }: BriefFileActionsProps) {
   const input = useRef<HTMLInputElement>(null);
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -90,6 +91,7 @@ export function BriefFileActions({ onImported, onRecoveryRequired }: BriefFileAc
       onImported(parsed.data);
     } catch (err) {
       setError(errorMessage(err));
+      onImportError?.();
       if (err instanceof BriefStorageError && err.recoveryRequired) onRecoveryRequired();
     } finally {
       inFlight.current = false;

@@ -13,7 +13,7 @@ import EngineeringBlock from "./brief-steps/engineering-block";
 import PDFDocument from "./PDFDocument";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
-import { BriefFileActions } from "@/components/brief-file-actions";
+import { BriefHeader } from "@/components/brief-header";
 import type { BriefFileData } from "@/lib/brief-file";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import {
@@ -147,29 +147,26 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
     ) : null;
 
   return (
-    <>
+    <div className="w-full min-w-0">
+      <BriefHeader
+        writeStatus={writeStatus}
+        onImported={onImported}
+        onRecoveryRequired={onRecoveryRequired}
+      />
       <ProgressBar
         step={step}
         navigation={navigation}
         disabled={storageError}
         onStepClick={goToStep}
       />
-      {storageError ? (
-        <div role="alert" className="mb-4 space-y-2 rounded-lg border p-3 text-sm">
+      {storageError && (
+        <div role="alert" className="mb-6 space-y-3 rounded-lg border border-error-foreground bg-error-surface p-4 text-sm text-error-foreground">
           <p>Не удалось сохранить данные на устройстве. Не закрывайте страницу до успешного сохранения.</p>
           <Button type="button" variant="outline" size="sm" onClick={retrySave}>
             Повторить сохранение
           </Button>
         </div>
-      ) : (
-        <p role="status" className="mb-3 text-xs text-muted-foreground">
-          {writeStatus === "saved" || navigation.completedCount > 0 || navigation.steps.some((item) => item.hasDraft)
-            ? "Данные сохранены на этом устройстве"
-            : "Ответы будут автоматически сохраняться на этом устройстве"}
-        </p>
       )}
-
-      <BriefFileActions onImported={onImported} onRecoveryRequired={onRecoveryRequired} />
 
       {step === 1 && <CommonInfoBlock onNext={handleNext} />}
       {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
@@ -208,7 +205,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
           </PDFViewer>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
