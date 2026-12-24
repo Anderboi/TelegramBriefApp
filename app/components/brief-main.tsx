@@ -15,6 +15,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
 import { BriefHeader } from "@/components/brief-header";
 import { BriefWelcome } from "@/components/brief-welcome";
+import { BriefContextPanel } from "@/components/brief-context-panel";
 import type { BriefFileData } from "@/lib/brief-file";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import {
@@ -162,13 +163,20 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
         </div>
       )}
 
-      {step === 1 && <CommonInfoBlock onNext={handleNext} />}
-      {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 4 && <DemolitionBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 5 && <ConstructionInfoBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 6 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
-      {step === 7 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
+      {step !== SUMMARY_STEP && (
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,21fr)_minmax(0,11fr)] xl:gap-6">
+          <div className="min-w-0">
+            {step === 1 && <CommonInfoBlock onNext={handleNext} />}
+            {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 4 && <DemolitionBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 5 && <ConstructionInfoBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 6 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 7 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
+          </div>
+          <BriefContextPanel state={store} step={step} />
+        </div>
+      )}
 
       {step === SUMMARY_STEP && summaryDocument && store.commonData && (
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-8 text-center">
@@ -227,7 +235,9 @@ function BriefEntry() {
 
   if (recoveryRequired) return <BackupRecovery rollbackFailed />;
   if (workspace.step === null) return (
-    <BriefWelcome onStart={openWorkspace} onImported={onImported} onRecoveryRequired={onRecoveryRequired} />
+    <div className="mx-auto w-full max-w-[896px]">
+      <BriefWelcome onStart={openWorkspace} onImported={onImported} onRecoveryRequired={onRecoveryRequired} />
+    </div>
   );
   return <BriefWorkspace
     key={workspace.revision}
