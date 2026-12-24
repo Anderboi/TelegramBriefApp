@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Check, CircleAlert, HardDrive, Ellipsis } from "lucide-react";
+import { Check, CircleAlert, HardDrive, Ellipsis, House } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BriefFileActions } from "@/components/brief-file-actions";
 import type { BriefFileData } from "@/lib/brief-file";
@@ -10,10 +10,13 @@ interface BriefHeaderProps {
   writeStatus: "idle" | "saved" | "error";
   onImported: (data: BriefFileData) => void;
   onRecoveryRequired: () => void;
+  onHome: () => void;
+  canGoHome: boolean;
 }
 
-export function BriefHeader({ writeStatus, onImported, onRecoveryRequired }: BriefHeaderProps) {
+export function BriefHeader({ writeStatus, onImported, onRecoveryRequired, onHome, canGoHome }: BriefHeaderProps) {
   const [open, setOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
   const panelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const StatusIcon = writeStatus === "error" ? CircleAlert : writeStatus === "saved" ? Check : HardDrive;
@@ -53,7 +56,14 @@ export function BriefHeader({ writeStatus, onImported, onRecoveryRequired }: Bri
       {/* Keep the actions mounted: selected files and async errors survive closing the disclosure. */}
       <div id={panelId} hidden={!open} className="mt-3 ml-auto w-full max-w-lg rounded-lg border border-border bg-card p-4 sm:mt-4">
         <p className="mb-3 text-sm font-medium">Файлы технического задания</p>
-        <BriefFileActions onImported={onImported} onRecoveryRequired={onRecoveryRequired} onImportError={() => setOpen(true)} />
+        <BriefFileActions onImported={onImported} onRecoveryRequired={onRecoveryRequired} onImportError={() => setOpen(true)} onBusyChange={setImportBusy} />
+        <div className="border-t border-border pt-3">
+          <Button type="button" variant="ghost" className="min-h-11 w-full justify-start" onClick={onHome} disabled={!canGoHome || importBusy}>
+            <House className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            На главный экран
+          </Button>
+          {!canGoHome && <p className="mt-2 text-xs text-muted-foreground">Сначала завершите редактор или восстановите сохранение.</p>}
+        </div>
       </div>
     </header>
   );

@@ -56,9 +56,12 @@ interface BriefFileActionsProps {
   onImported: (data: BriefFileData) => void;
   onRecoveryRequired: () => void;
   onImportError?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+  showExport?: boolean;
+  disabled?: boolean;
 }
 
-export function BriefFileActions({ onImported, onRecoveryRequired, onImportError }: BriefFileActionsProps) {
+export function BriefFileActions({ onImported, onRecoveryRequired, onImportError, onBusyChange, showExport = true, disabled = false }: BriefFileActionsProps) {
   const input = useRef<HTMLInputElement>(null);
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -68,9 +71,10 @@ export function BriefFileActions({ onImported, onRecoveryRequired, onImportError
   const openFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
-    if (!file || inFlight.current) return;
+    if (!file || inFlight.current || disabled) return;
     inFlight.current = true;
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     try {
       if (file.size > MAX_BRIEF_FILE_BYTES) throw new BriefFileError("Размер файла Brief превышает 2 МБ.");
@@ -96,19 +100,20 @@ export function BriefFileActions({ onImported, onRecoveryRequired, onImportError
     } finally {
       inFlight.current = false;
       setBusy(false);
+      onBusyChange?.(false);
     }
   };
 
   return (
     <section aria-label="Файлы технического задания" className="mb-4 space-y-2">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <BriefExportButton disabled={busy} />
-        <Button type="button" variant="outline" className="min-h-11 w-full" disabled={busy || storageError} onClick={() => input.current?.click()}>
+      <div className={showExport ? "grid grid-cols-1 gap-2 sm:grid-cols-2" : "grid gap-2"}>
+        {showExport && <BriefExportButton disabled={busy || disabled} />}
+        <Button type="button" variant="outline" className="min-h-11 w-full" disabled={busy || disabled || storageError} onClick={() => input.current?.click()}>
           <Upload aria-hidden="true" strokeWidth={1.75} className="size-4" />
           {busy ? "Проверяем файл…" : "Открыть черновик"}
         </Button>
       </div>
-      <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={openFile} disabled={busy || storageError} aria-label="Выбрать файл Brief" />
+      <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={openFile} disabled={busy || disabled || storageError} aria-label="Выбрать файл Brief" />
       <p className="text-xs text-muted-foreground">Файл .brief.json позволяет продолжить заполнение на другом устройстве. Он не отправляется на сервер.</p>
       {storageError && <p className="text-xs text-muted-foreground">Открытие другого файла недоступно до успешного сохранения текущего ТЗ.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

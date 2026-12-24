@@ -14,6 +14,7 @@ import PDFDocument from "./PDFDocument";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
 import { BriefHeader } from "@/components/brief-header";
+import { BriefWelcome } from "@/components/brief-welcome";
 import type { BriefFileData } from "@/lib/brief-file";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import {
@@ -60,10 +61,11 @@ function BackupRecovery({ rollbackFailed = false }: { rollbackFailed?: boolean }
   );
 }
 
-function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
+function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }: {
   initialStep: number | null;
   onImported: (data: BriefFileData) => void;
   onRecoveryRequired: () => void;
+  onHome: () => void;
 }) {
   const store = useBriefStore();
   const writeStatus = useBriefWriteStatus((state) => state.status);
@@ -110,16 +112,6 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
   const handleNext = () => goToStep(step + 1);
   const handleBack = () => goToStep(step - 1);
 
-  const handleReset = () => {
-    if (!window.confirm("Удалить всё ТЗ и незавершённые ответы на этом устройстве?")) return;
-    try {
-      store.resetBrief();
-      setRequestedStep(1);
-    } catch {
-      useBriefWriteStatus.setState({ status: "error" });
-    }
-  };
-
   const retrySave = () => {
     try {
       useBriefStore.getState().retrySave();
@@ -152,6 +144,8 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
         writeStatus={writeStatus}
         onImported={onImported}
         onRecoveryRequired={onRecoveryRequired}
+        onHome={onHome}
+        canGoHome={!storageError && navigation.editorStep === null}
       />
       <ProgressBar
         step={step}
@@ -194,9 +188,6 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
           <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleBack}>
             Вернуться к ответам
           </Button>
-          <Button type="button" variant="ghost" className="w-full" onClick={handleReset}>
-            Начать заново
-          </Button>
           <p className="text-xs text-muted-foreground">
             Информация хранится локально на этом устройстве.
           </p>
@@ -209,22 +200,48 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired }: {
   );
 }
 
-export default function BriefMain() {
-  const isClient = useIsClient();
-  const [workspace, setWorkspace] = useState<{ revision: number; step: number | null }>({ revision: 0, step: null });
+// This component mounts only after client hydration. A plain URL shows the
+// welcome screen; a valid deep link restores the existing guarded workspace.
+function BriefEntry() {
+  const [workspace, setWorkspace] = useState<{ revision: number; step: number | null }>(() => ({
+    revision: 0,
+    step: parseBriefStep(new URLSearchParams(window.location.search).get("step")),
+  }));
   const [recoveryRequired, setRecoveryRequired] = useState(false);
-  if (!isClient) return null;
+  const openWorkspace = (step: number) => {
+    setWorkspace((previous) => ({ revision: previous.revision + 1, step }));
+    window.scrollTo(0, 0);
+  };
+  const onImported = (data: BriefFileData) => {
+    openWorkspace(getInitialBriefStep(data, null, data.lastStep));
+  };
+  const onRecoveryRequired = () => setRecoveryRequired(true);
+  const goHome = () => {
+    if (useBriefWriteStatus.getState().status === "error" || useBriefStore.getState().editorDraft) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("step");
+    window.history.replaceState(window.history.state, "", url);
+    setWorkspace((previous) => ({ revision: previous.revision + 1, step: null }));
+    window.scrollTo(0, 0);
+  };
+
   if (recoveryRequired) return <BackupRecovery rollbackFailed />;
-  // Do not mount anything that can persist a new draft if migration failed.
-  if (!useBriefStore.persist?.hasHydrated()) return <BackupRecovery />;
+  if (workspace.step === null) return (
+    <BriefWelcome onStart={openWorkspace} onImported={onImported} onRecoveryRequired={onRecoveryRequired} />
+  );
   return <BriefWorkspace
     key={workspace.revision}
     initialStep={workspace.step}
-    onImported={(data) => {
-      // RHF caches defaultValues: remount even if the imported step is unchanged.
-      const step = getInitialBriefStep(data, null, data.lastStep);
-      setWorkspace((previous) => ({ revision: previous.revision + 1, step }));
-    }}
-    onRecoveryRequired={() => setRecoveryRequired(true)}
+    onImported={onImported}
+    onRecoveryRequired={onRecoveryRequired}
+    onHome={goHome}
   />;
+}
+
+export default function BriefMain() {
+  const isClient = useIsClient();
+  if (!isClient) return null;
+  // Do not mount anything that can persist a new draft if migration failed.
+  if (!useBriefStore.persist?.hasHydrated()) return <BackupRecovery />;
+  return <BriefEntry />;
 }
