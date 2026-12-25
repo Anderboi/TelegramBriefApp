@@ -1,4 +1,5 @@
 import { InteriorSchema } from "./brief-interior.ts";
+import { migrateLegacyStep } from "./brief-step-migration.ts";
 import { ObjectDraftSchema } from "./brief-object.ts";
 import { ResidentsDraftSchema } from "./brief-lifestyle.ts";
 import { z } from "zod";
@@ -15,8 +16,8 @@ import {
 import type { NavigationState } from "./brief-navigation.ts";
 
 export const BRIEF_FILE_FORMAT = "21.11.brief";
-export const BRIEF_FILE_VERSION = 4;
-export const BRIEF_FILE_STORAGE_VERSION = 4;
+export const BRIEF_FILE_VERSION = 5;
+export const BRIEF_FILE_STORAGE_VERSION = 5;
 export const MAX_BRIEF_FILE_BYTES = 2 * 1024 * 1024;
 
 // Raw drafts may be incomplete or fail business validation (email, area,
@@ -96,12 +97,12 @@ const dataSchema = z.object({
   engineeringData: rawEngineering.nullable(),
   drafts: z.object(rawSections).partial().strict(),
   editorDraft: editorSchema.nullable(),
-  lastStep: z.number().int().min(1).max(8).nullable(),
+  lastStep: z.number().int().min(1).max(9).nullable(),
 }).strict();
 const envelopeSchema = z.object({
   format: z.literal(BRIEF_FILE_FORMAT),
-  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(BRIEF_FILE_VERSION)]),
-  storageVersion: z.literal(BRIEF_FILE_STORAGE_VERSION),
+  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(BRIEF_FILE_VERSION)]),
+  storageVersion: z.union([z.literal(4), z.literal(BRIEF_FILE_STORAGE_VERSION)]),
   exportedAt: z.string().datetime(),
   data: dataSchema,
 }).strict();
@@ -205,9 +206,17 @@ function validate(value: unknown): BriefFile {
   }
   assertConfirmed(result.data.data);
   assertRelationships(result.data.data);
-  // Legacy files lack interiorData; the schema defaults it to null, never to confirmed.
-  // The numeric step is clamped by navigation after import.
-  return { ...result.data, fileVersion: BRIEF_FILE_VERSION };
+  const file = result.data;
+  if (file.fileVersion < 5 ? file.storageVersion !== 4 : file.storageVersion !== 5) {
+    throw new BriefFileError("Версии файла и хранилища не соответствуют друг другу.");
+  }
+  if (file.fileVersion < 5 && file.data.lastStep !== null && file.data.lastStep > 8) {
+    throw new BriefFileError("Некорректный номер раздела в старом файле.");
+  }
+  const lastStep = file.fileVersion < 5
+    ? migrateLegacyStep(file.data.lastStep, file.fileVersion < 4 ? "beforeInterior" : "combined", file.data.demolitionData == null || file.data.drafts.demolitionData !== undefined)
+    : file.data.lastStep;
+  return { ...file, fileVersion: BRIEF_FILE_VERSION, storageVersion: BRIEF_FILE_STORAGE_VERSION, data: { ...file.data, lastStep } };
 }
 
 function assertSize(json: string) {

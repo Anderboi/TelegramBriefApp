@@ -82,9 +82,11 @@ test("oversize files are rejected before JSON parsing", () => {
  test("Old v1-v3 files keep demolition and initialize interior as unconfirmed",()=>{
    for(const version of [1,2,3]){
      const file=envelope({...empty(),demolitionData:{planChange:true,planChangeInfo:"Объединить кухню и гостиную"},lastStep:4});
-     delete file.data.interiorData; file.fileVersion=version;
+     delete file.data.interiorData; file.fileVersion=version; file.storageVersion=4;
      const restored=parseBriefFile(JSON.stringify(file));
-     assert.equal(restored.fileVersion,4);
+     assert.equal(restored.fileVersion,5);
+     assert.equal(restored.storageVersion,5);
+     assert.equal(restored.data.lastStep,5);
      assert.equal(restored.data.interiorData,null);
      assert.deepEqual(restored.data.demolitionData,file.data.demolitionData);
    }

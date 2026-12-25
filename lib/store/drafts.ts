@@ -23,7 +23,7 @@ export type BriefDrafts = Partial<BriefDraftValues>;
 
 export const BRIEF_SECTIONS = [
   "commonData", "residentsData", "premisesData", "interiorData",
-  "constructionData", "equipmentData", "engineeringData",
+  "demolitionData", "constructionData", "equipmentData", "engineeringData",
 ] as const satisfies readonly BriefSection[];
 
 export function withoutDraft(drafts: BriefDrafts, section: BriefSection): BriefDrafts {
@@ -33,7 +33,7 @@ export function withoutDraft(drafts: BriefDrafts, section: BriefSection): BriefD
 }
 
 export function firstDraftStep(drafts: BriefDrafts): number | null {
-  const index = BRIEF_SECTIONS.findIndex((section) => drafts[section] !== undefined || (section === "constructionData" && drafts.demolitionData !== undefined));
+  const index = BRIEF_SECTIONS.findIndex((section) => drafts[section] !== undefined);
   return index < 0 ? null : index + 1;
 }
 

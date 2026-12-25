@@ -19,7 +19,7 @@ test("confirmation clears only its own draft", () => {
   const drafts = { commonData: { email: "a@" }, engineeringData: {} };
   assert.deepEqual(withoutDraft(drafts, "commonData"), { engineeringData: {} });
   assert.equal(firstDraftStep(drafts), 1);
-  assert.equal(firstDraftStep(withoutDraft(drafts, "commonData")), 7);
+  assert.equal(firstDraftStep(withoutDraft(drafts, "commonData")), 8);
   assert.equal(firstDraftStep({}), null);
   assert.equal(drafts.commonData.email, "a@");
 });

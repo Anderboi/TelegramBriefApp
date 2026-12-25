@@ -37,9 +37,9 @@ export type EditorDraft = {
 }[EditorSection];
 
 const editorSteps: Record<EditorSection, number> = {
-  constructionData: 5,
-  equipmentData: 6,
-  engineeringData: 7,
+  constructionData: 6,
+  equipmentData: 7,
+  engineeringData: 8,
 };
 
 export function editorDraftStep(editor: EditorDraft | null): number | null {

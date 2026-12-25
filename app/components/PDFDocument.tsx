@@ -1,4 +1,5 @@
 import React from "react";
+import { planningSummary } from "@/lib/planning-options";
 import type { InteriorFormValues } from "@/lib/brief-interior";
 import { interiorSummary } from "@/lib/interior-options";
 import { objectSummary } from "@/lib/brief-object";
@@ -571,47 +572,11 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
         {demolitionData && (
           <View style={S.section}>
             <View style={S.sectionRow}>
-              <SectionLabel number="05а" title={"Демонтаж"} />
+              <SectionLabel number="05" title={"Планировка\nи демонтаж"} />
               <View style={S.sectionContent}>
-                {demolitionData.planChange && (
-                  <Field
-                    label="Демонтаж перегородок"
-                    value={demolitionData.planChangeInfo || "Предусмотрен"}
-                  />
-                )}
-                {demolitionData.entranceDoorChange && (
-                  <Field
-                    label="Замена входной двери"
-                    value={demolitionData.enteranceDoorType || "Предусмотрена"}
-                  />
-                )}
-                {demolitionData.windowsChange && (
-                  <Field
-                    label="Замена окон"
-                    value={demolitionData.windowsType || "Предусмотрена"}
-                  />
-                )}
-                {demolitionData.furnitureDemolition && (
-                  <Field
-                    label="Демонтаж встроенной мебели"
-                    value={demolitionData.furnitureToDemolish || "Предусмотрен"}
-                  />
-                )}
-                {demolitionData.isOther && (
-                  <Field
-                    label="Другие демонтажные работы"
-                    value={demolitionData.other || "Предусмотрены"}
-                  />
-                )}
-                {!demolitionData.planChange &&
-                  !demolitionData.entranceDoorChange &&
-                  !demolitionData.windowsChange &&
-                  !demolitionData.furnitureDemolition &&
-                  !demolitionData.isOther && (
-                    <Text style={S.emptyValue}>
-                      Демонтажные работы не предусмотрены
-                    </Text>
-                  )}
+                {planningSummary(demolitionData).length ? planningSummary(demolitionData).map(row => (
+                  <Field key={row.label} label={row.label} value={row.value} />
+                )) : <Text style={S.emptyValue}>Пожелания пока не указаны</Text>}
               </View>
             </View>
           </View>
@@ -621,7 +586,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           {constructionData && (
             <View style={S.section}>
               <View style={S.sectionRow}>
-                <SectionLabel number="05б" title={"Информация\nпо монтажу"} />
+                <SectionLabel number="06" title="Отделка" />
                 <View style={S.sectionContent}>
                   {/* Шапка колонок */}
                   <View style={{ flexDirection: "row", marginBottom: 6 }}>
@@ -703,7 +668,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           <PageHeader title="Техническое задание" clientName={clientFullName} />
 
           <View style={S.section}>
-            <SectionLabel number="06" title={"Наполнение\nпомещений"} />
+            <SectionLabel number="07" title={"Наполнение\nпомещений"} />
           </View>
 
           <View>
@@ -787,7 +752,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           <PageHeader title="Техническое задание" clientName={clientFullName} />
 
           <View style={S.section}>
-            <SectionLabel number="07" title={"Инженерные\nсистемы"} />
+            <SectionLabel number="08" title={"Инженерные\nсистемы"} />
           </View>
 
           {/* Шапка колонок */}

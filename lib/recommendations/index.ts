@@ -3,6 +3,7 @@ import type { Recommendation } from "./types.ts";
 import { lifestyleRecommendations } from "./lifestyle.ts";
 import { interiorRecommendations } from "./interior.ts";
 import { spaceRecommendations } from "./space.ts";
+import { planningRecommendations } from "./planning.ts";
 
 // Add other section providers here as their questions evolve.
 export function getBriefRecommendations(state: NavigationState, step: number): Recommendation[] {
@@ -10,6 +11,7 @@ export function getBriefRecommendations(state: NavigationState, step: number): R
   if (step === 2) return lifestyleRecommendations(draft ?? state.residentsData, draft === undefined ? "confirmed" : "draft");
   if (step === 3) return spaceRecommendations(state.drafts.premisesData ?? state.premisesData, draft ?? state.residentsData);
   if (step === 4) return interiorRecommendations(state.drafts.interiorData ?? state.interiorData);
+  if (step === 5) return planningRecommendations(state.drafts.demolitionData ?? state.demolitionData, state.drafts.commonData ?? state.commonData);
   return [];
 }
 

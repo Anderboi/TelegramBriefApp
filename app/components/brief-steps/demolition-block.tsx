@@ -1,268 +1,82 @@
 "use client";
 
-import React from "react";
-import { useBriefForm } from "@/lib/hooks/useBriefForm";
+import { useId, useState } from "react";
+import { useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
-import { DemolitionSchema, DemolitionType } from "@/lib/schemas";
-import FormBlock from "@/components/ui/formblock";
-import BottomButtonBlock from "@/components/ui/bottom-button-block";
-import BriefBlockMain from "@/components/ui/brief-block-main";
+import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { useBriefStore } from "@/lib/store/briefStore";
-import AnimatedArea from "@/components/animated-area";
+import { DemolitionSchema, type DemolitionType } from "@/lib/schemas";
+import { changeKeys, changeQuestions, changeDecisions, partitionStates, partitionLabels, occupancyStates, occupancyLabels, planningProfile, visiblePlanningKeys, readChangeDecision, type ChangeDecision } from "@/lib/planning-options";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import BriefBlockMain from "@/components/ui/brief-block-main";
+import BottomButtonBlock from "@/components/ui/bottom-button-block";
+import { toast } from "sonner";
 
-interface DemolitionBlockProps {
-  onNext: () => void;
-  onBack: () => void;
+const selectClass = "min-h-11 w-full rounded-md border border-input bg-card px-3 text-base text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+
+export default function DemolitionBlock({onNext,onBack}:{onNext:()=>void;onBack:()=>void}) {
+  const id = useId();
+  const condition = useBriefStore(s=>(s.drafts.commonData ?? s.commonData)?.condition);
+  const demolitionData = useBriefStore(s=>s.demolitionData);
+  const setDemolitionData = useBriefStore(s=>s.setDemolitionData);
+  const form = useBriefForm("demolitionData", {resolver:zodResolver(DemolitionSchema), defaultValues:demolitionData ?? {}, mode:"onSubmit"});
+  const data = useWatch({control:form.control}) as DemolitionType;
+  const [showAll,setShowAll] = useState(false);
+  const profile = planningProfile(condition);
+  const keys = visiblePlanningKeys(condition,data);
+  const visible = showAll ? [...keys,...changeKeys.filter(key=>!keys.includes(key))] : keys;
+  const submit = (values:DemolitionType) => {
+    try { setDemolitionData(values); onNext(); }
+    catch { toast.error("Не удалось сохранить пожелания"); }
+  };
+  return <form onSubmit={form.handleSubmit(submit,()=>toast.error("Проверьте ответы в разделе"))} className="min-w-0 w-full">
+    <BriefBlockMain title="Планировка и демонтаж">
+      <div className="-mt-3 space-y-2">
+        <p className="text-sm leading-relaxed text-muted-foreground">Состояние объекта: <span className="font-medium text-foreground">{profile.title}</span></p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{profile.description} Все вопросы необязательны.</p>
+      </div>
+      <section className="divide-y divide-border rounded-lg border border-border bg-card px-3 sm:px-4" aria-label="Пожелания к планировке и существующим элементам">
+        {(condition === "bare" || (data.partitionState && data.partitionState !== "unset") || showAll) && <div className="space-y-2 py-3">
+          <label htmlFor={`${id}-partitions`} className="block text-sm font-medium">Какие перегородки уже есть?</label>
+          <select id={`${id}-partitions`} className={selectClass} value={data.partitionState ?? "unset"} onChange={event=>{
+            const next = partitionStates.find(v=>v===event.target.value);
+            if (next) form.setValue("partitionState",next,{shouldDirty:true});
+          }}>{(["unset", ...partitionStates.filter(v=>v!=="unset")] as const).map(v=><option key={v} value={v}>{partitionLabels[v as keyof typeof partitionLabels]}</option>)}</select>
+        </div>}
+        {visible.map(key=>{
+          const q=changeQuestions[key]; const value=readChangeDecision(data,key);
+          return <div key={key} className="space-y-2 py-3">
+            <label htmlFor={`${id}-${key}`} className="block text-sm font-medium">{q.label}</label>
+            <select id={`${id}-${key}`} className={selectClass} value={value} onChange={event=>{
+              const next=event.target.value as ChangeDecision;
+              if(changeDecisions.includes(next)) form.setValue("changeDecisions",{...form.getValues("changeDecisions"),[key]:next},{shouldDirty:true});
+            }}>
+              <option value="unset">Не указано</option><option value="change">{q.yes}</option><option value="keep">{q.no}</option><option value="discuss">Обсудить с дизайнером</option>
+            </select>
+            {(value==="change"||value==="discuss")&&<div className="space-y-1">
+              <label htmlFor={`${id}-${key}-note`} className="block text-xs text-muted-foreground">Что хотелось бы изменить или обсудить?</label>
+              <Textarea id={`${id}-${key}-note`} value={data[q.note]??""} onChange={event=>form.setValue(q.note,event.target.value,{shouldDirty:true})} placeholder={q.placeholder} rows={2}/>
+            </div>}
+          </div>;
+        })}
+        {(condition === "livedIn" || (data.occupancyDuringRepair && data.occupancyDuringRepair !== "unset") || showAll) && <div className="space-y-2 py-3">
+          <label htmlFor={`${id}-occupancy`} className="block text-sm font-medium">Планируете жить в этом жилье во время ремонта?</label>
+          <select id={`${id}-occupancy`} className={selectClass} value={data.occupancyDuringRepair ?? "unset"} onChange={event=>{
+            const next=occupancyStates.find(v=>v===event.target.value);
+            if(next) form.setValue("occupancyDuringRepair",next,{shouldDirty:true});
+          }}>{(["unset", ...occupancyStates.filter(v=>v!=="unset")] as const).map(v=><option key={v} value={v}>{occupancyLabels[v]}</option>)}</select>
+        </div>}
+      </section>
+      <Button type="button" variant="ghost" className="min-h-11 w-full" aria-expanded={showAll} onClick={()=>setShowAll(v=>!v)}>{showAll?"Скрыть дополнительные вопросы":"Показать дополнительные вопросы"}</Button>
+      <section className="space-y-3">
+        <label htmlFor={`${id}-preserve`} className="block text-sm font-medium">Что важно сохранить?</label>
+        <Textarea id={`${id}-preserve`} value={data.preserveNotes??""} onChange={event=>form.setValue("preserveNotes",event.target.value,{shouldDirty:true})} placeholder="Например, дверь или существующие покрытия" rows={2}/>
+        <label htmlFor={`${id}-condition`} className="block text-sm font-medium">Дополнительные сведения об объекте</label>
+        <Textarea id={`${id}-condition`} value={data.conditionNotes??""} onChange={event=>form.setValue("conditionNotes",event.target.value,{shouldDirty:true})} placeholder={condition === "bare" ? "Например, какие стены уже возведены" : condition === "prepared" ? "Например, стяжка и штукатурка уже выполнены" : condition === "livedIn" ? "Например, следы протечек или изношенные покрытия" : condition === "finished" ? "Например, покрытие и двери от застройщика" : "Что уже выполнено, что вызывает сомнения?"} rows={2}/>
+      </section>
+      <p className="text-xs leading-relaxed text-muted-foreground">Это пожелания к проекту, а не утверждённый перечень строительных работ. Возможность изменений проверит специалист.</p>
+    </BriefBlockMain>
+    <BottomButtonBlock onBack={onBack}/>
+  </form>;
 }
-
-const DemolitionBlock: React.FC<DemolitionBlockProps> = ({
-  onNext,
-  onBack,
-}) => {
-  const { demolitionData, setDemolitionData } = useBriefStore();
-
-  const form = useBriefForm("demolitionData", {
-    resolver: zodResolver(DemolitionSchema),
-    mode: "onBlur",
-    defaultValues: demolitionData || {
-      planChange: false,
-      entranceDoorChange: false,
-      furnitureDemolition: false,
-      windowsChange: false,
-      isOther: false,
-    },
-  });
-
-  function onSubmit(data: DemolitionType) {
-    try {
-      // Move to the next step
-      setDemolitionData(data);
-      toast.success("Информация по демонтажу сохранена");
-      onNext();
-    } catch (error) {
-      console.error(error);
-      toast.error("Ошибка при попытке сохранения данных");
-    }
-  }
-
-  return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex h-full w-full flex-col justify-between"
-      >
-        <BriefBlockMain title="Информация по демонтажу">
-          <FormBlock title="">
-            <FormField
-              control={form.control}
-              name="planChange"
-              render={({ field }) => (
-                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
-                  <FormLabel>Демонтаж перегородок</FormLabel>
-                  <FormControl>
-                    <Switch
-                      className="!m-0"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <AnimatedArea formWatch={form.watch("planChange")}>
-              <FormField
-                control={form.control}
-                name="planChangeInfo"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormControl>
-                      <Textarea
-                        placeholder="Подробная информация по необходимому демонтажу."
-                        {...field}
-                      />
-                    </FormControl>
-                    {/* <FormDescription>
-                    Подробная информация по необходимому демонтажу.
-                  </FormDescription> */}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AnimatedArea>
-          </FormBlock>
-          <FormBlock title="">
-            <FormField
-              control={form.control}
-              name="entranceDoorChange"
-              render={({ field }) => (
-                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
-                  <FormLabel>Замена входной двери</FormLabel>
-                  <FormControl>
-                    <Switch
-                      className="!m-0"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <AnimatedArea formWatch={form.watch("entranceDoorChange")}>
-              <FormField
-                control={form.control}
-                name="enteranceDoorType"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormControl>
-                      <Textarea
-                        placeholder="Предпочтительный тип входной двери. Более подробное описание."
-                        {...field}
-                      />
-                    </FormControl>
-                    {/* <FormDescription>
-                    Предпочтительный тип входной двери. Более подробное
-                    описание.
-                  </FormDescription> */}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AnimatedArea>
-          </FormBlock>
-          <FormBlock title="">
-            <FormField
-              control={form.control}
-              name="windowsChange"
-              render={({ field }) => (
-                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
-                  <FormLabel>Замена окон</FormLabel>
-                  <FormControl>
-                    <Switch
-                      className="!m-0"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <AnimatedArea formWatch={form.watch("windowsChange")}>
-              <FormField
-                control={form.control}
-                name="windowsType"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormControl>
-                      <Textarea
-                        placeholder=" Предпочтительный тип окон. Более подробное описание."
-                        {...field}
-                      />
-                    </FormControl>
-                    {/* <FormDescription>
-                    Предпочтительный тип окон. Более подробное описание.
-                  </FormDescription> */}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AnimatedArea>
-          </FormBlock>
-          <FormBlock title="">
-            <FormField
-              control={form.control}
-              name="furnitureDemolition"
-              render={({ field }) => (
-                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
-                  <FormLabel>Демонтаж встроенной мебели</FormLabel>
-                  <FormControl>
-                    <Switch
-                      className="!m-0"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <AnimatedArea formWatch={form.watch("furnitureDemolition")}>
-              <FormField
-                control={form.control}
-                name="furnitureToDemolish"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormControl>
-                      <Textarea
-                        placeholder="Описание демонтируемой мебели."
-                        {...field}
-                      />
-                    </FormControl>
-                    {/* <FormDescription>
-                    Описание демонтируемой мебели.
-                  </FormDescription> */}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AnimatedArea>
-          </FormBlock>
-          {/* //? Other */}
-          <FormBlock title="">
-            <FormField
-              control={form.control}
-              name="isOther"
-              render={({ field }) => (
-                <FormItem className="flex min-h-11 flex-row items-center justify-between gap-4 border-b border-border pb-2">
-                  <FormLabel>Другие демонтируемые элементы</FormLabel>
-                  <FormControl>
-                    <Switch
-                      className="!m-0"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <AnimatedArea formWatch={form.watch("isOther")}>
-              <FormField
-                control={form.control}
-                name="other"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormControl>
-                      <Textarea
-                        placeholder="Описание демонтируемых элементов."
-                        {...field}
-                      />
-                    </FormControl>
-                    {/* <FormDescription>
-                    Описание демонтируемой мебели.
-                  </FormDescription> */}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AnimatedArea>
-          </FormBlock>
-        </BriefBlockMain>
-        {/* Кнопка */}
-        <BottomButtonBlock onBack={onBack} />
-      </form>
-    </Form>
-  );
-};
-
-export default DemolitionBlock;

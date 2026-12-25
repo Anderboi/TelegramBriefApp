@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { changeDecisions, partitionStates, occupancyStates } from "./planning-options.ts";
 
 export { CommonDataSchema, type CommonFormValues } from "./brief-object.ts";
 
@@ -240,6 +241,23 @@ export type ConstructionFormValues = z.infer<typeof ConstructionInfoSchema>;
 
 // ? Демонтаж
 export const DemolitionSchema = z.object({
+  changeDecisions: z.object({
+    planChange: z.enum(changeDecisions).optional(),
+    entranceDoorChange: z.enum(changeDecisions).optional(),
+    windowsChange: z.enum(changeDecisions).optional(),
+    furnitureDemolition: z.enum(changeDecisions).optional(),
+    isOther: z.enum(changeDecisions).optional(),
+    preparationChange: z.enum(changeDecisions).optional(),
+    existingFinishChange: z.enum(changeDecisions).optional(),
+    internalDoorsChange: z.enum(changeDecisions).optional(),
+  }).strict().optional(),
+  partitionState: z.enum(partitionStates).optional(),
+  preparationChangeInfo: z.string().optional(),
+  existingFinishChangeInfo: z.string().optional(),
+  internalDoorsChangeInfo: z.string().optional(),
+  occupancyDuringRepair: z.enum(occupancyStates).optional(),
+  preserveNotes: z.string().optional(),
+  conditionNotes: z.string().optional(),
   projectId: z.string().optional(),
   planChange: z.boolean().optional(),
   planChangeInfo: z.string().optional(),

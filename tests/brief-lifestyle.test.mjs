@@ -52,10 +52,10 @@ test("habits are deduplicated, described in PDF, and change the context", () => 
 test("legacy v1 and v2 files remain readable and are re-exported as v3", () => {
   const state = { ...emptyBriefData(), residentsData: { adults: [{ height: 180, gender: "male" }], children: [{ age: 5 }], hasPets: false } };
   for (const fileVersion of [1, 2]) {
-    const file = JSON.parse(createBriefFile(state)); file.fileVersion = fileVersion;
+    const file = JSON.parse(createBriefFile(state)); file.fileVersion = fileVersion; file.storageVersion = 4;
     const restored = parseBriefFile(JSON.stringify(file));
     assert.deepEqual(restored.data, state);
-    assert.equal(restored.fileVersion, 4);
+    assert.equal(restored.fileVersion, 5);
   }
 });
 test("v3 round-trip preserves new confirmed answers and unfinished raw text", () => {

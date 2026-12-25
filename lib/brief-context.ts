@@ -1,6 +1,7 @@
 import { readArea, readBudget } from "./brief-object.ts";
 import { interiorSummary } from "./interior-options.ts";
 import { lifestyleTip } from "./brief-lifestyle.ts";
+import { countPlannedChanges } from "./planning-options.ts";
 import type { NavigationState } from "./brief-navigation.ts";
 import type { BriefSection } from "./store/drafts.ts";
 
@@ -82,18 +83,21 @@ export function getBriefContext(state: NavigationState, step: number): BriefCont
       return { metrics, question: "Что именно вам нравится?", explanation: "Не обязательно знать название стиля. Вспомните любимые цвета, ощущения от материалов, свет и детали знакомых интерьеров." };
     }
     case 5: {
-      const { value, draft } = effective(state, "constructionData");
-      if (value) add("Позиций отделки", [value.floor, value.ceiling, value.walls].reduce((sum, items) => sum + (items ?? []).filter(Boolean).length, 0), draft);
-      const demolition = effective(state, "demolitionData");
-      if (demolition.value) add("Виды демонтажных работ", [demolition.value.planChange, demolition.value.entranceDoorChange, demolition.value.windowsChange, demolition.value.furnitureDemolition, demolition.value.isOther].filter(flag => flag === true).length, demolition.draft);
-      return { metrics, question: "Как вы будете ухаживать за интерьером?", explanation: "Учитывайте привычки уборки и использование помещений. Не обязательно выбирать конкретный материал заранее — можно описать желаемые свойства." };
+      const { value, draft } = effective(state, "demolitionData");
+      if (value) add("Планируемые изменения", countPlannedChanges(value), draft);
+      return { metrics, question: "Что важно сохранить?", explanation: "Опишите существующие элементы и неудобства. Возможность перепланировки и демонтажа проверяет специалист." };
     }
     case 6: {
+      const { value, draft } = effective(state, "constructionData");
+      if (value) add("Позиций отделки", [value.floor, value.ceiling, value.walls].reduce((sum, items) => sum + (items ?? []).filter(Boolean).length, 0), draft);
+      return { metrics, question: "Как вы будете ухаживать за интерьером?", explanation: "Учитывайте привычки уборки и использование помещений. Не обязательно выбирать конкретный материал заранее — можно описать желаемые свойства." };
+    }
+    case 7: {
       const { value, draft } = effective(state, "equipmentData");
       if (value) add("Позиций оборудования", value.rooms.reduce((sum, room) => sum + room.equipment.length, 0), draft);
       return { metrics, question: "Что должно быть под рукой?", explanation: "Подумайте, какими предметами вы пользуетесь ежедневно, а какие вещи уже есть и должны остаться. Список можно дополнить позже." };
     }
-    case 7: {
+    case 8: {
       const { value, draft } = effective(state, "engineeringData");
       if (value) add("Позиций инженерии", [value.heatingSystem, value.warmFloorRooms, value.conditioningSystem, value.purificationSystem, value.electricSystem].reduce((sum, items) => sum + (items?.length ?? 0), 0), draft);
       return { metrics, question: "Что для вас значит комфорт?", explanation: "Опишите пожелания к температуре, воздуху и освещению. Подбор и проверка конкретных инженерных решений выполняются отдельно." };

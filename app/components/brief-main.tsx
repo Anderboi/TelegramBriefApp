@@ -7,7 +7,8 @@ import CommonInfoBlock from "./brief-steps/commoninfo-block";
 import ResidentsBlock from "./brief-steps/residents-block";
 import PremisesBlock from "./brief-steps/premises-block";
 import InteriorBlock from "./brief-steps/interior-block";
-import FinishesBlock from "./brief-steps/finishes-block";
+import DemolitionBlock from "./brief-steps/demolition-block";
+import ConstructionInfoBlock from "./brief-steps/constructioninfo-block";
 import EquipmentBlock from "./brief-steps/equipment-block";
 import EngineeringBlock from "./brief-steps/engineering-block";
 import PDFDocument from "./PDFDocument";
@@ -173,9 +174,10 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
             {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
             {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
             {step === 4 && <InteriorBlock onNext={handleNext} onBack={handleBack} />}
-            {step === 5 && <FinishesBlock onNext={handleNext} onBack={handleBack} />}
-            {step === 6 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
-            {step === 7 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 5 && <DemolitionBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 6 && <ConstructionInfoBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 7 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 8 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
           </div>
         </div>
       )}
@@ -185,7 +187,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
           <CheckCircle2 aria-hidden="true" className="size-10 text-primary" strokeWidth={1.75} />
           <h2 className="text-2xl font-semibold">Техническое задание подготовлено</h2>
           <p className="text-sm text-muted-foreground">
-            Все семь разделов подтверждены. Вы можете скачать PDF или вернуться к ответам.
+            Все восемь разделов подтверждены. Вы можете скачать PDF или вернуться к ответам.
             Неуточнённые пожелания сохраняются в документе.
           </p>
           <PDFDownloadLink

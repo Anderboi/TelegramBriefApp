@@ -206,11 +206,11 @@ export default function ConstructionInfoBlock({
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex-1 flex w-full flex-col"
       >
-        <BriefBlockMain title="Информация по монтажу">
+        <BriefBlockMain title="Отделка">
           {availableRooms.length === 0 ? (
             <div className="p-6 text-center bg-amber-50 rounded-xl border border-amber-200">
               <p className="text-sm text-amber-800">
-                Сначала добавьте помещения в разделе «Состав помещений»
+                Сначала добавьте помещения в разделе «Помещения»
               </p>
             </div>
           ) : (

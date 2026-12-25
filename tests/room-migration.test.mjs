@@ -111,7 +111,7 @@ test("Keeps UUIDs on subsequent hydration", () => {
     0,
   );
 
-  assert.deepEqual(migrateBriefState(migrated, 4), migrated);
+  assert.deepEqual(migrateBriefState(migrated, 5), migrated);
 });
 
 test("Rejects malformed room data", () => {
@@ -146,7 +146,7 @@ test("v1 migration preserves existing UUIDs and resolves only unambiguous legacy
   assert.equal(migrated.equipmentData.rooms[3].equipment[0].name, "Кровать");
   assert.ok(migrated.equipmentData.rooms[3].room_id.startsWith("unresolved:"));
   assert.deepEqual(legacy, snapshot);
-  assert.deepEqual(migrateBriefState(migrated, 4), migrated);
+  assert.deepEqual(migrateBriefState(migrated, 5), migrated);
 });
 
 test("rejects duplicate UUIDs and malformed reference arrays", () => {

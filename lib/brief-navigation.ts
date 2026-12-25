@@ -29,13 +29,10 @@ export function getNavigationState(state: NavigationState) {
   const sections = BRIEF_SECTIONS.map((section, index) => {
     const id = index + 1;
 
-    const hasDraft = state.drafts[section] !== undefined || editorStep === id ||
-      (section === "constructionData" && state.drafts.demolitionData !== undefined);
+    const hasDraft = state.drafts[section] !== undefined || editorStep === id;
 
-    const completed = state[section] != null && !hasDraft &&
-      (section !== "constructionData" || state.demolitionData != null);
-    const started = hasDraft || state[section] != null ||
-      (section === "constructionData" && state.demolitionData != null);
+    const completed = state[section] != null && !hasDraft;
+    const started = hasDraft || state[section] != null;
 
     return {
       id,
@@ -80,7 +77,7 @@ export function getNavigationState(state: NavigationState) {
 }
 
 export function parseBriefStep(raw: string | null): number | null {
-  if (!raw || !/^[1-8]$/.test(raw)) {
+  if (!raw || !/^[1-9]$/.test(raw)) {
     return null;
   }
 

@@ -61,10 +61,10 @@ test("legacy v1 answers and a partial old draft can still be imported and export
   const old = { clientName: "Иван", clientSurname: "Тест", address: "Москва", email: "a@example.com", area: 50 };
   const state = { ...emptyBriefData(), commonData: old, drafts: { commonData: { ...old, area: 0, phone: "+7" } } };
   const file = JSON.parse(createBriefFile(state));
-  file.fileVersion = 1;
+  file.fileVersion = 1; file.storageVersion = 4;
   const imported = parseBriefFile(JSON.stringify(file));
   assert.deepEqual(imported.data, state);
-  assert.equal(JSON.parse(createBriefFile(imported.data)).fileVersion, 4);
+  assert.equal(JSON.parse(createBriefFile(imported.data)).fileVersion, 5);
   assert.equal(confirm({ ...old, objectType: "apartment" }).area, 50);
 });
 

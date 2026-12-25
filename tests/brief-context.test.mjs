@@ -9,12 +9,12 @@ const empty = () => ({
 });
 
 test("not started sections do not invent zero values", () => {
-  for (let step = 1; step <= 7; step++) {
+  for (let step = 1; step <= 8; step++) {
     const context = getBriefContext(empty(), step);
     assert.deepEqual(context.metrics, []);
     assert.ok(context.question);
   }
-  assert.equal(getBriefContext(empty(), 8), null);
+  assert.equal(getBriefContext(empty(), 9), null);
 });
 
 test("only positive finite area is shown", () => {
@@ -44,12 +44,12 @@ test("demolition counts explicitly selected flags", () => {
 
 test("finishes and engineering count entries, not room assignments", () => {
   const state = { ...empty(), constructionData: { floor: [{ rooms: ["a", "b"] }], ceiling: [], walls: [undefined, {}] }, engineeringData: { heatingSystem: [{}], electricSystem: [{}, {}] } };
-  assert.equal(getBriefContext(state, 5).metrics[0].value, 2);
-  assert.equal(getBriefContext(state, 7).metrics[0].value, 3);
+  assert.equal(getBriefContext(state, 6).metrics[0].value, 2);
+  assert.equal(getBriefContext(state, 8).metrics[0].value, 3);
 });
 
 test("equipment counts positions, excludes unsubmitted editor", () => {
   const state = { ...empty(), equipmentData: { rooms: [{ equipment: [{ quantity: 6 }] }, { equipment: [{ quantity: 2 }] }] }, editorDraft: { section: "equipmentData", value: { isNew: true } } };
-  assert.equal(getBriefContext(state, 6).metrics[0].value, 2);
-  assert.deepEqual(getBriefContext(empty(), 6).metrics, []);
+  assert.equal(getBriefContext(state, 7).metrics[0].value, 2);
+  assert.deepEqual(getBriefContext(empty(), 7).metrics, []);
 });

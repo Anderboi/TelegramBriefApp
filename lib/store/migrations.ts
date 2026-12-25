@@ -1,7 +1,9 @@
 import { v4 as uuidv4, validate as isUuid } from "uuid";
 import { migrateLegacyRoomLinks, type RoomLinkedData } from "../room-links.ts";
 
-export const BRIEF_STORAGE_VERSION = 4;
+import { migrateLegacyStep } from "../brief-step-migration.ts";
+
+export const BRIEF_STORAGE_VERSION = 5;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -126,16 +128,27 @@ function migrateV3ToV4(state: unknown): unknown {
   return { ...state, editorDraft: null };
 }
 
+function migrateV4ToV5(state: unknown, beforeInterior: boolean): unknown {
+  if (!isRecord(state)) throw new Error("Некорректный формат черновика");
+  // No response is changed; only the saved navigation index is translated.
+  if (!Object.hasOwn(state, "lastStep")) return state;
+  const pending = state.demolitionData == null || (isRecord(state.drafts) && state.drafts.demolitionData !== undefined);
+  const oldStep = typeof state.lastStep === "number" ? state.lastStep : null;
+  return { ...state, lastStep: migrateLegacyStep(oldStep, beforeInterior ? "beforeInterior" : "combined", pending) };
+}
+
 export function migrateBriefState(state: unknown, version: number): unknown {
   switch (version) {
     case 0:
-      return migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(migrateV0ToV1(state))));
+      return migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(migrateV0ToV1(state)))), true);
     case 1:
-      return migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(state)));
+      return migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(migrateV1ToV2(state))), true);
     case 2:
-      return migrateV3ToV4(migrateV2ToV3(state));
+      return migrateV4ToV5(migrateV3ToV4(migrateV2ToV3(state)), true);
     case 3:
-      return migrateV3ToV4(state);
+      return migrateV4ToV5(migrateV3ToV4(state), true);
+    case 4:
+      return migrateV4ToV5(state, isRecord(state) && !Object.hasOwn(state, "interiorData"));
     case BRIEF_STORAGE_VERSION:
       return state;
     default:

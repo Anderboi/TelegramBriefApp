@@ -54,7 +54,7 @@ test("Progress reflects confirmed sections", () => {
   const navigation = getNavigationState(state);
 
   assert.equal(navigation.completedCount, 2);
-  assert.equal(navigation.progress, 29);
+  assert.equal(navigation.progress, 25);
   assert.equal(navigation.firstIncomplete, 3);
 });
 
@@ -68,7 +68,7 @@ test("Draft is not a completed section", () => {
 
   const navigation = getNavigationState(state);
 
-  assert.equal(navigation.completedCount, 6);
+  assert.equal(navigation.completedCount, 7);
   assert.equal(navigation.steps[0].status, "in-progress");
   assert.equal(navigation.canExport, false);
 });
@@ -89,7 +89,7 @@ test("Completed brief permits export", () => {
 
   assert.equal(getNavigationState(state).canExport, true);
   assert.equal(getNavigationState(state).progress, 100);
-  assert.equal(resolveBriefStep(8, state), 8);
+  assert.equal(resolveBriefStep(9, state), 9);
 });
 
 test("Explicit URL takes priority over saved step", () => {
@@ -119,18 +119,18 @@ test("Open editor takes navigation priority", () => {
     },
   };
 
-  assert.equal(resolveBriefStep(1, state), 6);
-  assert.equal(resolveBriefStep(8, state), 6);
+  assert.equal(resolveBriefStep(1, state), 7);
+  assert.equal(resolveBriefStep(9, state), 7);
   assert.equal(getNavigationState(state).canExport, false);
 });
 
 test("Invalid URL steps are rejected", () => {
-  for (const value of [null, "", "0", "9", "-1", "2abc", "3.5", "NaN"]) {
+  for (const value of [null, "", "0", "10", "-1", "2abc", "3.5", "NaN"]) {
     assert.equal(parseBriefStep(value), null);
   }
 
   assert.equal(parseBriefStep("1"), 1);
-  assert.equal(parseBriefStep("8"), 8);
+  assert.equal(parseBriefStep("9"), 9);
 });
 
  test("Legacy confirmed answers require the new step without losing demolition", () => {
@@ -140,16 +140,16 @@ test("Invalid URL steps are rejected", () => {
    assert.equal(resolveBriefStep(8,state),4);
    assert.ok(state.demolitionData);
  });
- test("Step five needs both confirmations and no demolition draft", () => {
+ test("Planning and finishes have independent confirmations", () => {
    const state = {...complete(), demolitionData: null};
    assert.equal(getNavigationState(state).firstIncomplete,5);
-   assert.equal(getNavigationState(state).steps[4].status,"in-progress");
+   assert.equal(getNavigationState(state).steps[4].status,"not-started");
    const draft = {...complete(), drafts:{demolitionData:{planChange:true}}};
    assert.equal(getNavigationState(draft).firstIncomplete,5);
    assert.equal(getNavigationState(draft).canExport,false);
  });
  test("An existing construction editor remains accessible before the new section",()=>{
    const state={...complete(),interiorData:null,editorDraft:{section:"constructionData",value:{}}};
-   assert.equal(resolveBriefStep(4,state),5);
-   assert.equal(getNavigationState(state).steps[4].accessible,true);
+   assert.equal(resolveBriefStep(4,state),6);
+   assert.equal(getNavigationState(state).steps[5].accessible,true);
  });

@@ -13,12 +13,12 @@ test("v4 roundtrip retains unfinished editor without validation", () => {
   const state = { editorDraft: editor, drafts: {} };
   const restored = migrateBriefState(JSON.parse(JSON.stringify(state)), 4);
   assert.deepEqual(restored, state);
-  assert.equal(editorDraftStep(restored.editorDraft), 6);
+  assert.equal(editorDraftStep(restored.editorDraft), 7);
 });
 test("editor routes to its own step", () => {
   assert.equal(editorDraftStep(null), null);
-  assert.equal(editorDraftStep({ section: "constructionData" }), 5);
-  assert.equal(editorDraftStep({ section: "engineeringData" }), 7);
+  assert.equal(editorDraftStep({ section: "constructionData" }), 6);
+  assert.equal(editorDraftStep({ section: "engineeringData" }), 8);
 });
 test("apply clears editor and updates only the section draft", () => {
   const state = { editorDraft: editor, drafts: { commonData: { email: "a@" } }, equipmentData: null };

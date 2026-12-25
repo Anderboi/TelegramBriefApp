@@ -159,7 +159,7 @@ export const useBriefStore = create<BriefState>()(
       lastStep: null,
 
       setLastStep: (step) => {
-        if (!Number.isInteger(step) || step < 1 || step > 8) {
+        if (!Number.isInteger(step) || step < 1 || step > 9) {
           return;
         }
 
