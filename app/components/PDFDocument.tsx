@@ -1,5 +1,6 @@
 import React from "react";
 import { objectSummary } from "@/lib/brief-object";
+import { residentsSummary } from "@/lib/brief-lifestyle";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import {
   Document,
@@ -499,77 +500,15 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           </View>
         </View>
 
-        {/* Раздел 2: Проживающие */}
+        {/* Раздел 2: Образ жизни */}
         {residentsData && (
           <View style={S.section}>
             <View style={S.sectionRow}>
-              <SectionLabel number="02" title={"Проживающие"} />
+              <SectionLabel number="02" title="Образ жизни" />
               <View style={S.sectionContent}>
-                {/* Взрослые */}
-                {residentsData.adults.length > 0 && (
-                  <View style={S.field}>
-                    <Text style={S.fieldLabel}>ВЗРОСЛЫЕ</Text>
-                    <View style={S.table}>
-                      <View style={S.tableHeader}>
-                        <Text style={[S.tableHeaderCell, { flex: 1 }]}>
-                          Пол
-                        </Text>
-                        <Text style={[S.tableHeaderCell, { flex: 1 }]}>
-                          Рост
-                        </Text>
-                      </View>
-                      {residentsData.adults.map((adult, idx) => (
-                        <View key={idx} style={S.tableRow}>
-                          <Text style={S.tableCell}>
-                            {adult.gender === "male" ? "Мужчина" : "Женщина"}
-                          </Text>
-                          <Text style={S.tableCell}>{adult.height} см</Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                )}
-
-                {/* Дети */}
-                {residentsData.children.length > 0 && (
-                  <View style={S.field}>
-                    <Text style={S.fieldLabel}>ДЕТИ</Text>
-                    <View
-                      style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                    >
-                      {residentsData.children.map((child, idx) => (
-                        <Text key={idx} style={S.fieldValue}>
-                          {child.age}{" "}
-                          {child.age === 1
-                            ? "год"
-                            : child.age < 5
-                              ? "года"
-                              : "лет"}
-                        </Text>
-                      ))}
-                    </View>
-                  </View>
-                )}
-
-                {/* Доп. информация */}
-                {residentsData.hobbies && (
-                  <Field
-                    label="Хобби и увлечения"
-                    value={residentsData.hobbies}
-                  />
-                )}
-                {residentsData.healthIssues && (
-                  <Field
-                    label="Ограничения по здоровью"
-                    value={residentsData.healthIssues}
-                  />
-                )}
-                {residentsData.hasPets && residentsData.petDetails && (
-                  <Field
-                    label="Домашние животные"
-                    value={residentsData.petDetails}
-                  />
-                )}
+                {residentsSummary(residentsData).map((row, index) => (
+                  <Field key={index} label={row.label} value={row.value} />
+                ))}
               </View>
             </View>
           </View>

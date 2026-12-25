@@ -1,6 +1,7 @@
 import type { ObjectDraft } from "../brief-object.ts";
+import type { ResidentsDraft } from "../brief-lifestyle.ts";
 import type {
-  ResidentsFormValues, PremisesFormValues, DemolitionType,
+  PremisesFormValues, DemolitionType,
   ConstructionFormValues, EquipmentBlockFormValues, EngineeringSystemsType,
 } from "@/lib/schemas";
 import { reconcileRoomLinks } from "../room-links.ts";
@@ -8,7 +9,7 @@ import { reconcileRoomLinks } from "../room-links.ts";
 // These are raw RHF values, not validated domain answers. Never export them as confirmed.
 export type BriefDraftValues = {
   commonData: ObjectDraft;
-  residentsData: ResidentsFormValues;
+  residentsData: ResidentsDraft;
   premisesData: PremisesFormValues;
   demolitionData: DemolitionType;
   constructionData: ConstructionFormValues;

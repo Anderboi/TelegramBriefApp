@@ -165,8 +165,9 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
       )}
 
       {step !== SUMMARY_STEP && (
-        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,21fr)_minmax(0,11fr)] xl:gap-6">
-          <div className="min-w-0">
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,21fr)_minmax(0,11fr)] xl:gap-6">
+          <BriefContextPanel key={step} state={store} step={step} />
+          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
             {step === 1 && <CommonInfoBlock onNext={handleNext} />}
             {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
             {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
@@ -175,7 +176,6 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
             {step === 6 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
             {step === 7 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
           </div>
-          <BriefContextPanel state={store} step={step} />
         </div>
       )}
 

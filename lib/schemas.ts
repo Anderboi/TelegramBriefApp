@@ -204,32 +204,7 @@ export const clearEquipmentSuggestionsCache = () => {
 };
 
 // ? Резиденты
-export const ResidentsSchema = z.object({
-  adults: z
-    .array(
-      z.object({
-        height: z
-          .number({ invalid_type_error: "Введите рост числом" })
-          .positive("Рост должен быть положительным")
-          .lte(250, "Рост не может быть больше 250 см"),
-        gender: z.string(),
-      }),
-    )
-    .min(1, "Должен быть хотя бы один взрослый"),
-  children: z.array(
-    z.object({
-      age: z
-        .number({ invalid_type_error: "Введите возраст числом" })
-        .positive("Возраст должен быть положительным")
-        .lte(18, "Возраст должен быть меньше 18 лет"),
-    }),
-  ),
-  hobbies: z.string().optional(),
-  healthIssues: z.string().optional(),
-  hasPets: z.boolean(),
-  petDetails: z.string().optional(),
-});
-export type ResidentsFormValues = z.infer<typeof ResidentsSchema>;
+export { ResidentsSchema, type ResidentsFormValues } from "./brief-lifestyle.ts";
 
 // ? Монтаж
 export const ConstructionInfoSchema = z.object({

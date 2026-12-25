@@ -1,4 +1,5 @@
 import { readArea, readBudget } from "./brief-object.ts";
+import { lifestyleTip } from "./brief-lifestyle.ts";
 import type { NavigationState } from "./brief-navigation.ts";
 import type { BriefSection } from "./store/drafts.ts";
 
@@ -63,10 +64,10 @@ export function getBriefContext(state: NavigationState, step: number): BriefCont
     case 2: {
       const { value, draft } = effective(state, "residentsData");
       if (value) {
-        add("Взрослых добавлено", value.adults.length, draft);
-        add("Детей добавлено", value.children.length, draft);
+        add("Взрослые", value.adults.length, draft);
+        add("Дети", value.children.length, draft);
       }
-      return { metrics, question: "Как проходит ваш обычный день?", explanation: "Вспомните, где вы работаете, отдыхаете, занимаетесь хобби и проводите время вместе. Эти привычки помогут сформулировать пожелания к интерьеру." };
+      return { metrics, ...lifestyleTip(value) };
     }
     case 3: {
       const { value, draft } = effective(state, "premisesData");

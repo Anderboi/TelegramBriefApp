@@ -1,4 +1,5 @@
 import { ObjectDraftSchema } from "./brief-object.ts";
+import { ResidentsDraftSchema } from "./brief-lifestyle.ts";
 import { z } from "zod";
 import {
   CommonDataSchema,
@@ -13,7 +14,7 @@ import {
 import type { NavigationState } from "./brief-navigation.ts";
 
 export const BRIEF_FILE_FORMAT = "21.11.brief";
-export const BRIEF_FILE_VERSION = 2;
+export const BRIEF_FILE_VERSION = 3;
 export const BRIEF_FILE_STORAGE_VERSION = 4;
 export const MAX_BRIEF_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -25,10 +26,7 @@ const uuid = z.string().uuid();
 const ref = z.union([uuid, z.string().startsWith("unresolved:")]);
 const refs = z.array(ref);
 const rawCommon = ObjectDraftSchema;
-const rawResidents = ResidentsSchema.extend({
-  adults: z.array(z.object({ height: number, gender: text }).strict()),
-  children: z.array(z.object({ age: number }).strict()),
-}).strict();
+const rawResidents = ResidentsDraftSchema;
 const rawItem = z.object({
   id: text.min(1), name: text, room_id: ref,
   url: text.optional(), price: number.optional(),
@@ -90,7 +88,7 @@ const editorSchema = z.discriminatedUnion("section", [
   }).strict() }).strict(),
 ]);
 const dataSchema = z.object({
-  commonData: rawCommon.omit({ areaInput: true }).nullable(), residentsData: rawResidents.nullable(),
+  commonData: rawCommon.omit({ areaInput: true }).nullable(), residentsData: ResidentsSchema.nullable(),
   premisesData: rawPremises.nullable(), demolitionData: rawDemolition.nullable(),
   constructionData: rawConstruction.nullable(), equipmentData: rawEquipment.nullable(),
   engineeringData: rawEngineering.nullable(),
@@ -100,7 +98,7 @@ const dataSchema = z.object({
 }).strict();
 const envelopeSchema = z.object({
   format: z.literal(BRIEF_FILE_FORMAT),
-  fileVersion: z.union([z.literal(1), z.literal(BRIEF_FILE_VERSION)]),
+  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(BRIEF_FILE_VERSION)]),
   storageVersion: z.literal(BRIEF_FILE_STORAGE_VERSION),
   exportedAt: z.string().datetime(),
   data: dataSchema,
