@@ -6,8 +6,8 @@ import { CheckCircle2 } from "lucide-react";
 import CommonInfoBlock from "./brief-steps/commoninfo-block";
 import ResidentsBlock from "./brief-steps/residents-block";
 import PremisesBlock from "./brief-steps/premises-block";
-import DemolitionBlock from "./brief-steps/demolition-block";
-import ConstructionInfoBlock from "./brief-steps/constructioninfo-block";
+import InteriorBlock from "./brief-steps/interior-block";
+import FinishesBlock from "./brief-steps/finishes-block";
 import EquipmentBlock from "./brief-steps/equipment-block";
 import EngineeringBlock from "./brief-steps/engineering-block";
 import PDFDocument from "./PDFDocument";
@@ -127,12 +127,13 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
   const summaryDocument =
     step === SUMMARY_STEP && navigation.canExport && !storageError &&
     store.commonData && store.residentsData && store.premisesData &&
-    store.demolitionData && store.constructionData && store.equipmentData &&
+    store.interiorData && store.demolitionData && store.constructionData && store.equipmentData &&
     store.engineeringData ? (
       <PDFDocument
         commonData={store.commonData}
         residentsData={store.residentsData}
         premisesData={store.premisesData}
+        interiorData={store.interiorData}
         demolitionData={store.demolitionData}
         constructionData={store.constructionData}
         equipmentData={store.equipmentData}
@@ -171,8 +172,8 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
             {step === 1 && <CommonInfoBlock onNext={handleNext} />}
             {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
             {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
-            {step === 4 && <DemolitionBlock onNext={handleNext} onBack={handleBack} />}
-            {step === 5 && <ConstructionInfoBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 4 && <InteriorBlock onNext={handleNext} onBack={handleBack} />}
+            {step === 5 && <FinishesBlock onNext={handleNext} onBack={handleBack} />}
             {step === 6 && <EquipmentBlock onNext={handleNext} onBack={handleBack} />}
             {step === 7 && <EngineeringBlock onNext={handleNext} onBack={handleBack} />}
           </div>

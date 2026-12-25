@@ -1,3 +1,4 @@
+import { InteriorSchema } from "./brief-interior.ts";
 import { ObjectDraftSchema } from "./brief-object.ts";
 import { ResidentsDraftSchema } from "./brief-lifestyle.ts";
 import { z } from "zod";
@@ -14,7 +15,7 @@ import {
 import type { NavigationState } from "./brief-navigation.ts";
 
 export const BRIEF_FILE_FORMAT = "21.11.brief";
-export const BRIEF_FILE_VERSION = 3;
+export const BRIEF_FILE_VERSION = 4;
 export const BRIEF_FILE_STORAGE_VERSION = 4;
 export const MAX_BRIEF_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -65,6 +66,7 @@ const rawSections = {
   commonData: rawCommon,
   residentsData: rawResidents,
   premisesData: rawPremises,
+  interiorData: InteriorSchema,
   demolitionData: rawDemolition,
   constructionData: rawConstruction,
   equipmentData: rawEquipment,
@@ -89,7 +91,7 @@ const editorSchema = z.discriminatedUnion("section", [
 ]);
 const dataSchema = z.object({
   commonData: rawCommon.omit({ areaInput: true }).nullable(), residentsData: ResidentsSchema.nullable(),
-  premisesData: rawPremises.nullable(), demolitionData: rawDemolition.nullable(),
+  premisesData: rawPremises.nullable(), interiorData: InteriorSchema.nullable().default(null), demolitionData: rawDemolition.nullable(),
   constructionData: rawConstruction.nullable(), equipmentData: rawEquipment.nullable(),
   engineeringData: rawEngineering.nullable(),
   drafts: z.object(rawSections).partial().strict(),
@@ -98,7 +100,7 @@ const dataSchema = z.object({
 }).strict();
 const envelopeSchema = z.object({
   format: z.literal(BRIEF_FILE_FORMAT),
-  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(BRIEF_FILE_VERSION)]),
+  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(BRIEF_FILE_VERSION)]),
   storageVersion: z.literal(BRIEF_FILE_STORAGE_VERSION),
   exportedAt: z.string().datetime(),
   data: dataSchema,
@@ -203,7 +205,8 @@ function validate(value: unknown): BriefFile {
   }
   assertConfirmed(result.data.data);
   assertRelationships(result.data.data);
-  // v1 used the same storage envelope. Leave absent answers unset.
+  // Legacy files lack interiorData; the schema defaults it to null, never to confirmed.
+  // The numeric step is clamped by navigation after import.
   return { ...result.data, fileVersion: BRIEF_FILE_VERSION };
 }
 
@@ -217,7 +220,7 @@ function assertSize(json: string) {
 export function createBriefFile(state: BriefFileData, now = new Date()): string {
   const data: BriefFileData = {
     commonData: state.commonData, residentsData: state.residentsData,
-    premisesData: state.premisesData, demolitionData: state.demolitionData,
+    premisesData: state.premisesData, interiorData: state.interiorData ?? null, demolitionData: state.demolitionData,
     constructionData: state.constructionData, equipmentData: state.equipmentData,
     engineeringData: state.engineeringData, drafts: state.drafts,
     editorDraft: state.editorDraft, lastStep: state.lastStep,

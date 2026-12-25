@@ -1,4 +1,6 @@
 import React from "react";
+import type { InteriorFormValues } from "@/lib/brief-interior";
+import { interiorSummary } from "@/lib/interior-options";
 import { objectSummary } from "@/lib/brief-object";
 import { residentsSummary } from "@/lib/brief-lifestyle";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
@@ -294,6 +296,7 @@ interface BriefPDFDocumentProps {
   premisesData?: PremisesFormValues;
   constructionData?: ConstructionFormValues;
   demolitionData?: DemolitionType;
+  interiorData?: InteriorFormValues;
   equipmentData?: EquipmentBlockFormValues;
   engineeringData?: EngineeringSystemsType;
   generatedAt?: Date; // стабильная дата — не генерируем при каждом рендере
@@ -453,6 +456,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
   residentsData,
   premisesData,
   constructionData,
+  interiorData,
   demolitionData,
   equipmentData,
   engineeringData,
@@ -514,11 +518,60 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           </View>
         )}
 
-        {/* Раздел 3: Демонтаж */}
+        <PageFooter clientName={clientFullName} />
+      </Page>
+
+      {/* ══════════════════════════════════════════════════════
+          СТРАНИЦА 2: Состав помещений и монтаж
+      ══════════════════════════════════════════════════════ */}
+      {(premisesData || interiorData || demolitionData || constructionData) && (
+        <Page size="A4" style={S.page}>
+          <PageHeader title="Техническое задание" clientName={clientFullName} />
+
+          {/* Раздел 4: Помещения */}
+          {premisesData && (
+            <View style={S.section}>
+              <View style={S.sectionRow}>
+                <SectionLabel number="03" title={"Состав\nпомещений"} />
+                <View style={S.sectionContent}>
+                  <View style={S.table}>
+                    <View style={S.tableHeader}>
+                      <Text style={[S.tableHeaderCell, { width: 24 }]}>№</Text>
+                      <Text style={S.tableHeaderCell}>Помещение</Text>
+                    </View>
+                    {premisesData.rooms.map((room, idx) => (
+                      <View key={idx} style={S.tableRow}>
+                        <Text
+                          style={[S.tableCell, { width: 24, color: T.gray500 }]}
+                        >
+                          {room.order}
+                        </Text>
+                        <Text style={S.tableCell}>{room.name}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {/* Раздел 4: Образ интерьера */}
+          {interiorData && (
+            <View style={S.section}>
+              <View style={S.sectionRow}>
+                <SectionLabel number="04" title={"Образ\nинтерьера"} />
+                <View style={S.sectionContent}>
+                  {interiorSummary(interiorData).length ? interiorSummary(interiorData).map(row => <Field key={row.label} label={row.label} value={row.value} />) : <Text style={S.emptyValue}>Пожелания пока не сформулированы</Text>}
+                </View>
+              </View>
+            </View>
+          )}
+
+        {/* Раздел 5а: Демонтаж */}
         {demolitionData && (
           <View style={S.section}>
             <View style={S.sectionRow}>
-              <SectionLabel number="03" title={"Демонтаж"} />
+              <SectionLabel number="05а" title={"Демонтаж"} />
               <View style={S.sectionContent}>
                 {demolitionData.planChange && (
                   <Field
@@ -564,48 +617,11 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           </View>
         )}
 
-        <PageFooter clientName={clientFullName} />
-      </Page>
-
-      {/* ══════════════════════════════════════════════════════
-          СТРАНИЦА 2: Состав помещений и монтаж
-      ══════════════════════════════════════════════════════ */}
-      {(premisesData || constructionData) && (
-        <Page size="A4" style={S.page}>
-          <PageHeader title="Техническое задание" clientName={clientFullName} />
-
-          {/* Раздел 4: Помещения */}
-          {premisesData && (
-            <View style={S.section}>
-              <View style={S.sectionRow}>
-                <SectionLabel number="04" title={"Состав\nпомещений"} />
-                <View style={S.sectionContent}>
-                  <View style={S.table}>
-                    <View style={S.tableHeader}>
-                      <Text style={[S.tableHeaderCell, { width: 24 }]}>№</Text>
-                      <Text style={S.tableHeaderCell}>Помещение</Text>
-                    </View>
-                    {premisesData.rooms.map((room, idx) => (
-                      <View key={idx} style={S.tableRow}>
-                        <Text
-                          style={[S.tableCell, { width: 24, color: T.gray500 }]}
-                        >
-                          {room.order}
-                        </Text>
-                        <Text style={S.tableCell}>{room.name}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            </View>
-          )}
-
-          {/* Раздел 5: Монтаж */}
+          {/* Раздел 5б: Монтаж */}
           {constructionData && (
             <View style={S.section}>
               <View style={S.sectionRow}>
-                <SectionLabel number="05" title={"Информация\nпо монтажу"} />
+                <SectionLabel number="05б" title={"Информация\nпо монтажу"} />
                 <View style={S.sectionContent}>
                   {/* Шапка колонок */}
                   <View style={{ flexDirection: "row", marginBottom: 6 }}>

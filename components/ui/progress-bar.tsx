@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { SUMMARY_STEP, TOTAL_STEPS, type getNavigationState } from "@/lib/brief-navigation";
 
-const labels = ["Объект", "Образ жизни", "Пространство", "Демонтаж", "Монтаж", "Наполнение", "Инженерия"] as const;
+const labels = ["Объект", "Образ жизни", "Помещения", "Образ интерьера", "Отделка", "Наполнение", "Инженерия"] as const;
 
 interface ProgressBarProps {
   step: number;
@@ -38,7 +38,7 @@ export function ProgressBar({ step, navigation, onStepClick, disabled = false }:
           const label = labels[item.id - 1];
           const active = step === item.id;
           const locked = !item.accessible || (editorStep !== null && editorStep !== item.id);
-          const status = item.completed ? "Подтверждён" : item.hasDraft ? "В процессе" : "Не начат";
+          const status = item.completed ? "Подтверждён" : item.started ? "В процессе" : "Не начат";
           const accessibleLabel = `${String(item.id).padStart(2, "0")}. ${label}. ${status}${locked ? ". Переход недоступен" : ""}`;
           return (
             <li key={item.id} className="min-w-0">
@@ -62,7 +62,7 @@ export function ProgressBar({ step, navigation, onStepClick, disabled = false }:
                   !active && locked && "border-border",
                 )}>
                   {String(item.id).padStart(2, "0")}
-                  {locked ? <Lock className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : item.completed ? <Check className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : item.hasDraft ? <CircleDot className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : null}
+                  {locked ? <Lock className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : item.completed ? <Check className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : item.started ? <CircleDot className="size-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : null}
                 </span>
                 <span className={cn("hidden h-9 w-full items-start justify-center text-center text-xs leading-[1.4] sm:flex", active ? "text-foreground" : "text-muted-foreground")}>
                   {label}

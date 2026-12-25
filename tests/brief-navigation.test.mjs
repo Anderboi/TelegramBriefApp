@@ -12,6 +12,7 @@ const empty = () => ({
   commonData: null,
   residentsData: null,
   premisesData: null,
+  interiorData: null,
   demolitionData: null,
   constructionData: null,
   equipmentData: null,
@@ -25,6 +26,7 @@ const complete = () => ({
   commonData: {},
   residentsData: {},
   premisesData: {},
+  interiorData: {},
   demolitionData: {},
   constructionData: {},
   equipmentData: {},
@@ -130,3 +132,24 @@ test("Invalid URL steps are rejected", () => {
   assert.equal(parseBriefStep("1"), 1);
   assert.equal(parseBriefStep("8"), 8);
 });
+
+ test("Legacy confirmed answers require the new step without losing demolition", () => {
+   const state = {...complete(), interiorData: null};
+   assert.equal(getNavigationState(state).firstIncomplete, 4);
+   assert.equal(getNavigationState(state).canExport, false);
+   assert.equal(resolveBriefStep(8,state),4);
+   assert.ok(state.demolitionData);
+ });
+ test("Step five needs both confirmations and no demolition draft", () => {
+   const state = {...complete(), demolitionData: null};
+   assert.equal(getNavigationState(state).firstIncomplete,5);
+   assert.equal(getNavigationState(state).steps[4].status,"in-progress");
+   const draft = {...complete(), drafts:{demolitionData:{planChange:true}}};
+   assert.equal(getNavigationState(draft).firstIncomplete,5);
+   assert.equal(getNavigationState(draft).canExport,false);
+ });
+ test("An existing construction editor remains accessible before the new section",()=>{
+   const state={...complete(),interiorData:null,editorDraft:{section:"constructionData",value:{}}};
+   assert.equal(resolveBriefStep(4,state),5);
+   assert.equal(getNavigationState(state).steps[4].accessible,true);
+ });

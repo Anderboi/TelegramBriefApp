@@ -9,6 +9,7 @@ import {
   EquipmentBlockFormValues,
   EngineeringSystemsType,
 } from "@/lib/schemas";
+import type { InteriorFormValues } from "../brief-interior";
 import { BRIEF_STORAGE_VERSION, migrateBriefState } from "./migrations";
 import { reconcileRoomLinks, syncEquipmentRooms } from "@/lib/room-links";
 
@@ -49,6 +50,7 @@ interface BriefState {
   commonData: CommonFormValues | null;
   residentsData: ResidentsFormValues | null;
   premisesData: PremisesFormValues | null;
+  interiorData: InteriorFormValues | null;
   demolitionData: DemolitionType | null;
   constructionData: ConstructionFormValues | null;
   equipmentData: EquipmentBlockFormValues | null;
@@ -58,6 +60,7 @@ interface BriefState {
   setCommonData: (data: CommonFormValues) => void;
   setResidentsData: (data: ResidentsFormValues) => void;
   setPremisesData: (data: PremisesFormValues) => void;
+  setInteriorData: (data: InteriorFormValues) => void;
   setDemolitionData: (data: DemolitionType) => void;
   setConstructionData: (data: ConstructionFormValues) => void;
   setEquipmentData: (data: EquipmentBlockFormValues) => void;
@@ -83,6 +86,7 @@ export const useBriefStore = create<BriefState>()(
       commonData: null,
       residentsData: null,
       premisesData: null,
+      interiorData: null,
       demolitionData: null,
       constructionData: null,
       equipmentData: null,
@@ -112,6 +116,11 @@ export const useBriefStore = create<BriefState>()(
             ),
           };
         }),
+      setInteriorData: (data) =>
+        set((state) => ({
+          interiorData: data,
+          drafts: withoutDraft(state.drafts, "interiorData"),
+        })),
       setDemolitionData: (data) =>
         set((state) => ({
           demolitionData: data,
@@ -164,6 +173,7 @@ export const useBriefStore = create<BriefState>()(
           commonData: null,
           residentsData: null,
           premisesData: null,
+          interiorData: null,
           demolitionData: null,
           constructionData: null,
           equipmentData: null,

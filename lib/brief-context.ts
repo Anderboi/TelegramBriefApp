@@ -1,4 +1,5 @@
 import { readArea, readBudget } from "./brief-object.ts";
+import { interiorSummary } from "./interior-options.ts";
 import { lifestyleTip } from "./brief-lifestyle.ts";
 import type { NavigationState } from "./brief-navigation.ts";
 import type { BriefSection } from "./store/drafts.ts";
@@ -76,13 +77,15 @@ export function getBriefContext(state: NavigationState, step: number): BriefCont
       return { metrics, question: "Где будут храниться вещи?", explanation: "Вспомните про сезонную одежду, чемоданы, бытовую технику и хозяйственный инвентарь. Для них стоит предусмотреть место уже при обсуждении планировки." };
     }
     case 4: {
-      const { value, draft } = effective(state, "demolitionData");
-      if (value) add("Выбрано видов работ", [value.planChange, value.entranceDoorChange, value.windowsChange, value.furnitureDemolition, value.isOther].filter((flag) => flag === true).length, draft);
-      return { metrics, question: "Что стоит сохранить?", explanation: "Отметьте не только желаемые изменения, но и то, что вас устраивает в существующем интерьере. Возможность демонтажа и перепланировки проверяется специалистом отдельно." };
+      const { value, draft } = effective(state, "interiorData");
+      if (value) add("Пунктов с ответом", interiorSummary(value).length, draft);
+      return { metrics, question: "Что именно вам нравится?", explanation: "Не обязательно знать название стиля. Вспомните любимые цвета, ощущения от материалов, свет и детали знакомых интерьеров." };
     }
     case 5: {
       const { value, draft } = effective(state, "constructionData");
       if (value) add("Позиций отделки", [value.floor, value.ceiling, value.walls].reduce((sum, items) => sum + (items ?? []).filter(Boolean).length, 0), draft);
+      const demolition = effective(state, "demolitionData");
+      if (demolition.value) add("Виды демонтажных работ", [demolition.value.planChange, demolition.value.entranceDoorChange, demolition.value.windowsChange, demolition.value.furnitureDemolition, demolition.value.isOther].filter(flag => flag === true).length, demolition.draft);
       return { metrics, question: "Как вы будете ухаживать за интерьером?", explanation: "Учитывайте привычки уборки и использование помещений. Не обязательно выбирать конкретный материал заранее — можно описать желаемые свойства." };
     }
     case 6: {

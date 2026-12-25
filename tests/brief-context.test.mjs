@@ -38,8 +38,8 @@ test("rooms count only named rows and area has independent draft status", () => 
 
 test("demolition counts explicitly selected flags", () => {
   const state = { ...empty(), demolitionData: { planChange: true, windowsChange: false, isOther: true } };
-  assert.equal(getBriefContext(state, 4).metrics[0].value, 2);
-  assert.equal(getBriefContext({ ...state, drafts: { demolitionData: { planChange: false } } }, 4).metrics[0].value, 0);
+  assert.equal(getBriefContext(state, 5).metrics[0].value, 2);
+  assert.equal(getBriefContext({ ...state, drafts: { demolitionData: { planChange: false } } }, 5).metrics[0].value, 0);
 });
 
 test("finishes and engineering count entries, not room assignments", () => {

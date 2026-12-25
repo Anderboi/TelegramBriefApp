@@ -29,15 +29,20 @@ export function getNavigationState(state: NavigationState) {
   const sections = BRIEF_SECTIONS.map((section, index) => {
     const id = index + 1;
 
-    const hasDraft = state.drafts[section] !== undefined || editorStep === id;
+    const hasDraft = state.drafts[section] !== undefined || editorStep === id ||
+      (section === "constructionData" && state.drafts.demolitionData !== undefined);
 
-    const completed = state[section] != null && !hasDraft;
+    const completed = state[section] != null && !hasDraft &&
+      (section !== "constructionData" || state.demolitionData != null);
+    const started = hasDraft || state[section] != null ||
+      (section === "constructionData" && state.demolitionData != null);
 
     return {
       id,
       section,
       completed,
       hasDraft,
+      started,
     };
   });
 
@@ -45,13 +50,13 @@ export function getNavigationState(state: NavigationState) {
     sections.find((section) => !section.completed)?.id ?? SUMMARY_STEP;
 
   const steps = sections.map((section) => {
-    const accessible = section.id <= firstIncomplete;
+    const accessible = section.id <= firstIncomplete || section.id === editorStep;
 
     const status: SectionStatus = !accessible
       ? "locked"
       : section.completed
         ? "completed"
-        : section.hasDraft
+        : section.started
           ? "in-progress"
           : "not-started";
 

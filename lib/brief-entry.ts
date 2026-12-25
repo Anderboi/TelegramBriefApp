@@ -6,7 +6,7 @@ export function hasBriefContent(state: NavigationState): boolean {
   return state.editorDraft !== null ||
     Object.values(state.drafts).some((value) => value !== undefined) ||
     [
-      state.commonData, state.residentsData, state.premisesData,
+      state.commonData, state.residentsData, state.premisesData, state.interiorData,
       state.demolitionData, state.constructionData, state.equipmentData,
       state.engineeringData,
     ].some((value) => value !== null && value !== undefined);
@@ -18,6 +18,7 @@ export function emptyBriefData(): BriefFileData {
     commonData: null,
     residentsData: null,
     premisesData: null,
+    interiorData: null,
     demolitionData: null,
     constructionData: null,
     equipmentData: null,

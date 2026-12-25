@@ -7,7 +7,7 @@ import {
 const A = "11d7c348-9ed1-4a19-99d7-ff10775b00a1";
 const B = "11d7c348-9ed1-4a19-99d7-ff10775b00b2";
 const now = new Date("2026-12-23T12:00:00.000Z");
-const empty = () => ({ commonData: null, residentsData: null, premisesData: null,
+const empty = () => ({ commonData: null, residentsData: null, premisesData: null, interiorData: null,
   demolitionData: null, constructionData: null, equipmentData: null,
   engineeringData: null, drafts: {}, editorDraft: null, lastStep: null });
 const common = { clientName: "Анна", clientSurname: "Тест", email: "test@example.com", address: "Тестовый адрес", area: 80 };
@@ -78,3 +78,22 @@ test("brand new editor can target a room without a saved equipment section", () 
 test("oversize files are rejected before JSON parsing", () => {
   assert.throws(() => parseBriefFile("я".repeat(MAX_BRIEF_FILE_BYTES)), BriefFileError);
 });
+
+ test("Old v1-v3 files keep demolition and initialize interior as unconfirmed",()=>{
+   for(const version of [1,2,3]){
+     const file=envelope({...empty(),demolitionData:{planChange:true,planChangeInfo:"Объединить кухню и гостиную"},lastStep:4});
+     delete file.data.interiorData; file.fileVersion=version;
+     const restored=parseBriefFile(JSON.stringify(file));
+     assert.equal(restored.fileVersion,4);
+     assert.equal(restored.data.interiorData,null);
+     assert.deepEqual(restored.data.demolitionData,file.data.demolitionData);
+   }
+ });
+ test("Interior answers and unfinished draft round trip separately",()=>{
+   const state={...empty(),interiorData:{direction:"designer",palettes:["warm"],references:"https://example.com"},drafts:{interiorData:{likes:"Ещё не закончил",styles:["modern"]}}};
+   assert.deepEqual(parseBriefFile(createBriefFile(state)).data,state);
+ });
+ test("Unknown interior values are rejected",()=>{
+   const file=envelope(); file.data.interiorData={palettes:["unknown-color"]};
+   assert.throws(()=>parseBriefFile(JSON.stringify(file)),BriefFileError);
+ });

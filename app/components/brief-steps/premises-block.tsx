@@ -130,7 +130,7 @@ export default function PremisesBlock({ onNext, onBack }: { onNext: () => void; 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="w-full min-w-0">
-        <BriefBlockMain title="Пространство">
+        <BriefBlockMain title="Помещения">
           <p className="-mt-3 text-sm leading-relaxed text-muted-foreground">Какие помещения вы хотите предусмотреть? Начните со списка комнат, а детали можно уточнить позже.</p>
           <section className="min-w-0 space-y-3" aria-label="Состав помещений">
             <div className="flex flex-wrap items-center justify-between gap-2">
