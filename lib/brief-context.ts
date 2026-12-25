@@ -1,5 +1,6 @@
+import { readArea, readBudget } from "./brief-object.ts";
 import type { NavigationState } from "./brief-navigation.ts";
-import type { BriefDraftValues, BriefSection } from "./store/drafts.ts";
+import type { BriefSection } from "./store/drafts.ts";
 
 export type ContextMetric = {
   label: string;
@@ -16,10 +17,7 @@ export type BriefContext = {
 
 // A draft takes precedence over the older confirmed snapshot, including empty arrays.
 // Only committed-to-form values are counted, never the unsubmitted editor card.
-function effective<K extends BriefSection>(state: NavigationState, key: K): {
-  value: BriefDraftValues[K] | null;
-  draft: boolean;
-} {
+function effective<K extends BriefSection>(state: NavigationState, key: K) {
   const draft = state.drafts[key];
   return draft !== undefined
     ? { value: draft, draft: true }
@@ -33,14 +31,34 @@ export function getBriefContext(state: NavigationState, step: number): BriefCont
   };
   const addArea = () => {
     const { value, draft } = effective(state, "commonData");
-    if (value && typeof value.area === "number" && value.area > 0) {
-      add("Площадь объекта", value.area, draft, "м²");
+    const area = value && readArea(value);
+    if (area && area > 0) {
+      add("Площадь объекта", area, draft, "м²");
     }
   };
   switch (step) {
     case 1: {
       addArea();
-      return { metrics, question: "Что вы хотите изменить?", explanation: "Подумайте, какие задачи должен решить будущий интерьер. Технические детали можно обсудить с дизайнером позднее." };
+      const { value, draft } = effective(state, "commonData");
+      const amount = value?.budget === "amount" && readBudget(value.budgetAmount);
+      if (amount) add("Ориентир по бюджету", amount, draft, "₽");
+      if (value?.purpose === "rent") return {
+        metrics, question: "Что придётся часто менять?",
+        explanation: "Для квартиры в аренду полезно заранее подумать, какие чехлы можно стирать и какие детали мебели легко заменить.",
+      };
+      if (value?.condition === "livedIn") return {
+        metrics, question: "Что хочется оставить?",
+        explanation: "Вспомните, что вам уже удобно. Например, любимый стол или удачное расположение шкафа можно сохранить и после ремонта.",
+      };
+      if (value?.condition === "prepared" || value?.condition === "unknown") return {
+        metrics, question: "Какие работы уже выполнены?",
+        explanation: "В описании отделки от застройщика можно проверить, выровнены ли стены, есть ли стяжка и где выведены розетки.",
+      };
+      if (value?.objectType === "house" || value?.objectType === "townhouse") return {
+        metrics, question: "Как вы заходите в дом?",
+        explanation: "Представьте, что вы вернулись с прогулки в дождь. Где оставить мокрую обувь, высушить куртки и помыть лапы собаке?",
+      };
+      return { metrics, question: "Что хочется упростить?", explanation: "Вспомните один неудобный момент за день. Например, утром всем одновременно нужна ванная. Так дизайнеру будет проще понять задачу." };
     }
     case 2: {
       const { value, draft } = effective(state, "residentsData");

@@ -1,3 +1,4 @@
+import { ObjectDraftSchema } from "./brief-object.ts";
 import { z } from "zod";
 import {
   CommonDataSchema,
@@ -12,7 +13,7 @@ import {
 import type { NavigationState } from "./brief-navigation.ts";
 
 export const BRIEF_FILE_FORMAT = "21.11.brief";
-export const BRIEF_FILE_VERSION = 1;
+export const BRIEF_FILE_VERSION = 2;
 export const BRIEF_FILE_STORAGE_VERSION = 4;
 export const MAX_BRIEF_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -23,11 +24,7 @@ const number = z.number().finite();
 const uuid = z.string().uuid();
 const ref = z.union([uuid, z.string().startsWith("unresolved:")]);
 const refs = z.array(ref);
-const rawCommon = CommonDataSchema.extend({
-  clientName: text, clientSurname: text, email: text,
-  phone: text.optional(), address: text, area: number,
-  startDate: text.optional(), finalDate: text.optional(),
-}).strict();
+const rawCommon = ObjectDraftSchema;
 const rawResidents = ResidentsSchema.extend({
   adults: z.array(z.object({ height: number, gender: text }).strict()),
   children: z.array(z.object({ age: number }).strict()),
@@ -93,7 +90,7 @@ const editorSchema = z.discriminatedUnion("section", [
   }).strict() }).strict(),
 ]);
 const dataSchema = z.object({
-  commonData: rawCommon.nullable(), residentsData: rawResidents.nullable(),
+  commonData: rawCommon.omit({ areaInput: true }).nullable(), residentsData: rawResidents.nullable(),
   premisesData: rawPremises.nullable(), demolitionData: rawDemolition.nullable(),
   constructionData: rawConstruction.nullable(), equipmentData: rawEquipment.nullable(),
   engineeringData: rawEngineering.nullable(),
@@ -103,7 +100,7 @@ const dataSchema = z.object({
 }).strict();
 const envelopeSchema = z.object({
   format: z.literal(BRIEF_FILE_FORMAT),
-  fileVersion: z.literal(BRIEF_FILE_VERSION),
+  fileVersion: z.union([z.literal(1), z.literal(BRIEF_FILE_VERSION)]),
   storageVersion: z.literal(BRIEF_FILE_STORAGE_VERSION),
   exportedAt: z.string().datetime(),
   data: dataSchema,
@@ -208,7 +205,8 @@ function validate(value: unknown): BriefFile {
   }
   assertConfirmed(result.data.data);
   assertRelationships(result.data.data);
-  return result.data;
+  // v1 used the same storage envelope. Leave absent answers unset.
+  return { ...result.data, fileVersion: BRIEF_FILE_VERSION };
 }
 
 function assertSize(json: string) {

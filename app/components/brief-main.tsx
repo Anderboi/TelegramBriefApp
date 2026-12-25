@@ -107,7 +107,9 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     // Read fresh state rather than the previous render's navigation result.
     if (useBriefWriteStatus.getState().status === "error") return;
     const state = useBriefStore.getState();
-    setRequestedStep(resolveBriefStep(target, state));
+    const next = resolveBriefStep(target, state);
+    if (next !== step) window.scrollTo(0, 0);
+    setRequestedStep(next);
   };
 
   const handleNext = () => goToStep(step + 1);
@@ -121,7 +123,6 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     }
   };
 
-  // Keep the old PDF contents; only change the eligibility for export.
   // Explicit checks also narrow nullable store fields for PDFDocument's props.
   const summaryDocument =
     step === SUMMARY_STEP && navigation.canExport && !storageError &&
@@ -189,7 +190,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
           <PDFDownloadLink
             className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             document={summaryDocument}
-            fileName={`brief_${store.commonData.clientSurname}_${new Date().toISOString().split("T")[0]}.pdf`}
+            fileName={`brief_${new Date().toISOString().split("T")[0]}.pdf`}
           >
             {({ loading, error }) => error ? "Не удалось подготовить PDF" : loading ? "Подготовка документа..." : "Скачать PDF"}
           </PDFDownloadLink>

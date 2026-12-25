@@ -1,4 +1,5 @@
 import React from "react";
+import { objectSummary } from "@/lib/brief-object";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import {
   Document,
@@ -327,14 +328,6 @@ const SectionLabel = ({ number, title }: { number: string; title: string }) => (
   </View>
 );
 
-// Пункт списка с буллетом
-const ListItem = ({ text }: { text: string }) => (
-  <View style={S.listItem}>
-    <Text style={S.listBullet}>·</Text>
-    <Text style={S.listText}>{text}</Text>
-  </View>
-);
-
 // Строка группы материала (монтаж)
 const MaterialRow = ({
   type,
@@ -396,7 +389,7 @@ const PageFooter = ({ clientName }: { clientName: string }) => (
         paddingTop: 8,
       }}
       render={({ pageNumber, totalPages }) =>
-        `Техническое задание · ${clientName} · стр. ${pageNumber} из ${totalPages}`
+        `Техническое задание${clientName ? " · " + clientName : ""} · стр. ${pageNumber} из ${totalPages}`
       }
       fixed
     />
@@ -470,18 +463,12 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
     year: "numeric",
   });
 
-  const clientFullName = [
-    commonData.clientSurname,
-    commonData.clientName,
-    commonData.clientPatronymic,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const { rows, name: clientFullName, contract } = objectSummary(commonData);
 
   return (
     <Document
-      title={`Техническое задание — ${clientFullName}`}
-      author="Balans"
+      title={clientFullName ? `Техническое задание — ${clientFullName}` : "Техническое задание"}
+      author="21·11"
       subject="Техническое задание на дизайн-проект"
     >
       {/* ══════════════════════════════════════════════════════
@@ -493,69 +480,30 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           <Text style={S.headerTitle}>Техническое задание</Text>
           <View>
             <Text style={S.headerMeta}>{dateStr}</Text>
-            {commonData.contractNumber && (
+            {contract && (
               <Text style={S.headerMeta}>
-                Приложение к договору № {commonData.contractNumber}
+                Приложение к договору № {contract}
               </Text>
             )}
           </View>
         </View>
 
-        {/* Раздел 1: Клиент */}
         <View style={S.section}>
           <View style={S.sectionRow}>
-            <SectionLabel number="01" title={"Информация\nо клиенте"} />
+            <SectionLabel number="01" title="Объект" />
             <View style={S.sectionContent}>
-              <Field label="ФИО" value={clientFullName || "—"} />
-              <View style={{ flexDirection: "row", gap: 24 }}>
-                <Field
-                  label="Телефон"
-                  value={commonData.phone}
-                  style={{ flex: 1 }}
-                />
-                <Field
-                  label="Email"
-                  value={commonData.email}
-                  style={{ flex: 1 }}
-                />
-              </View>
+              {rows.map(({ label, value }) => (
+                <Field key={label} label={label} value={value} />
+              ))}
             </View>
           </View>
         </View>
 
-        {/* Раздел 2: Объект */}
-        <View style={S.section}>
-          <View style={S.sectionRow}>
-            <SectionLabel number="02" title={"Объект"} />
-            <View style={S.sectionContent}>
-              <Field label="Адрес" value={commonData.address} />
-              <View style={{ flexDirection: "row", gap: 24 }}>
-                <Field
-                  label="Площадь"
-                  value={
-                    commonData.area ? `${commonData.area} кв. м` : undefined
-                  }
-                  style={{ flex: 1 }}
-                />
-                <Field
-                  label="Сроки"
-                  value={
-                    commonData.startDate && commonData.finalDate
-                      ? `${commonData.startDate} — ${commonData.finalDate}`
-                      : undefined
-                  }
-                  style={{ flex: 1 }}
-                />
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Раздел 3: Проживающие */}
+        {/* Раздел 2: Проживающие */}
         {residentsData && (
           <View style={S.section}>
             <View style={S.sectionRow}>
-              <SectionLabel number="03" title={"Проживающие"} />
+              <SectionLabel number="02" title={"Проживающие"} />
               <View style={S.sectionContent}>
                 {/* Взрослые */}
                 {residentsData.adults.length > 0 && (
@@ -627,11 +575,11 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           </View>
         )}
 
-        {/* Раздел 4: Демонтаж */}
+        {/* Раздел 3: Демонтаж */}
         {demolitionData && (
           <View style={S.section}>
             <View style={S.sectionRow}>
-              <SectionLabel number="04" title={"Демонтаж"} />
+              <SectionLabel number="03" title={"Демонтаж"} />
               <View style={S.sectionContent}>
                 {demolitionData.planChange && (
                   <Field
@@ -687,11 +635,11 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
         <Page size="A4" style={S.page}>
           <PageHeader title="Техническое задание" clientName={clientFullName} />
 
-          {/* Раздел 5: Помещения */}
+          {/* Раздел 4: Помещения */}
           {premisesData && (
             <View style={S.section}>
               <View style={S.sectionRow}>
-                <SectionLabel number="05" title={"Состав\nпомещений"} />
+                <SectionLabel number="04" title={"Состав\nпомещений"} />
                 <View style={S.sectionContent}>
                   <View style={S.table}>
                     <View style={S.tableHeader}>
@@ -714,11 +662,11 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
             </View>
           )}
 
-          {/* Раздел 6: Монтаж */}
+          {/* Раздел 5: Монтаж */}
           {constructionData && (
             <View style={S.section}>
               <View style={S.sectionRow}>
-                <SectionLabel number="06" title={"Информация\nпо монтажу"} />
+                <SectionLabel number="05" title={"Информация\nпо монтажу"} />
                 <View style={S.sectionContent}>
                   {/* Шапка колонок */}
                   <View style={{ flexDirection: "row", marginBottom: 6 }}>
@@ -800,7 +748,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           <PageHeader title="Техническое задание" clientName={clientFullName} />
 
           <View style={S.section}>
-            <SectionLabel number="07" title={"Наполнение\nпомещений"} />
+            <SectionLabel number="06" title={"Наполнение\nпомещений"} />
           </View>
 
           <View>
@@ -884,7 +832,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           <PageHeader title="Техническое задание" clientName={clientFullName} />
 
           <View style={S.section}>
-            <SectionLabel number="08" title={"Инженерные\nсистемы"} />
+            <SectionLabel number="07" title={"Инженерные\nсистемы"} />
           </View>
 
           {/* Шапка колонок */}
@@ -929,7 +877,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
                 <Text style={S.signatureLabel}>ЗАКАЗЧИК</Text>
                 <View style={S.signatureLine} />
                 <Text style={S.signatureName}>
-                  {commonData.clientSurname} {commonData.clientName}
+                  {clientFullName}
                 </Text>
               </View>
               <View style={S.signatureBlock}>
