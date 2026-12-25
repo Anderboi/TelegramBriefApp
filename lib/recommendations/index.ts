@@ -1,12 +1,14 @@
 import type { NavigationState } from "../brief-navigation.ts";
 import type { Recommendation } from "./types.ts";
 import { lifestyleRecommendations } from "./lifestyle.ts";
+import { spaceRecommendations } from "./space.ts";
 
 // Add other section providers here as their questions evolve.
 export function getBriefRecommendations(state: NavigationState, step: number): Recommendation[] {
-  if (step !== 2) return [];
   const draft = state.drafts.residentsData;
-  return lifestyleRecommendations(draft ?? state.residentsData, draft === undefined ? "confirmed" : "draft");
+  if (step === 2) return lifestyleRecommendations(draft ?? state.residentsData, draft === undefined ? "confirmed" : "draft");
+  if (step === 3) return spaceRecommendations(state.drafts.premisesData ?? state.premisesData, draft ?? state.residentsData);
+  return [];
 }
 
 export function resolveRecommendationIndex(tips: readonly Recommendation[], selectedId: string | null): number {

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { SUMMARY_STEP, TOTAL_STEPS, type getNavigationState } from "@/lib/brief-navigation";
 
-const labels = ["Объект", "Образ жизни", "Помещения", "Демонтаж", "Монтаж", "Наполнение", "Инженерия"] as const;
+const labels = ["Объект", "Образ жизни", "Пространство", "Демонтаж", "Монтаж", "Наполнение", "Инженерия"] as const;
 
 interface ProgressBarProps {
   step: number;

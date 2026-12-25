@@ -1,330 +1,178 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray, UseFormReturn } from "react-hook-form";
+import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { roomList } from "@/lib/templates";
-import { PremisesFormValues, PremisesSchema, RoomType } from "@/lib/schemas";
-import FormBlock from "@/components/ui/formblock";
+import { PremisesSchema, type PremisesFormValues } from "@/lib/schemas";
+import { canUseStarterTemplate, detectRoomType, planRoomAdditions, roomGroups, roomTemplates } from "@/lib/brief-space";
 import StyledSelect from "@/components/ui/styled-creatable-select";
 import BottomButtonBlock from "@/components/ui/bottom-button-block";
 import BriefBlockMain from "@/components/ui/brief-block-main";
 import { useBriefStore } from "@/lib/store/briefStore";
-import AddButton from "@/components/add-button";
 import RemoveIconButton from "@/components/remove-icon-button";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Plus } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-
-// DND-kit imports
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
+import { cn } from "@/lib/utils";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-interface PremisesBlockProps {
-  onNext: () => void;
-  onBack: () => void;
-}
-
-// Функция автоматического определения типа помещения
-const autoDetectRoomType = (roomName: string): RoomType | undefined => {
-  const name = roomName.toLowerCase().trim();
-
-  if (
-    name.includes("спальн") ||
-    name.includes("гостин") ||
-    name.includes("кабинет") ||
-    name.includes("детск") ||
-    name.includes("зал")
-  ) {
-    return "living";
-  }
-  if (
-    name.includes("кухн") ||
-    name.includes("ванн") ||
-    name.includes("санузел") ||
-    name.includes("с/у") ||
-    name.includes("сан") ||
-    name.includes("туалет") ||
-    name.includes("душ")
-  ) {
-    return "wet";
-  }
-  if (
-    name.includes("гард") ||
-    name.includes("клад") ||
-    name.includes("постир") ||
-    name.includes("кладов") ||
-    name.includes("гардероб") ||
-    name.includes("прачеч")
-  ) {
-    return "utility";
-  }
-  if (
-    name.includes("котельн") ||
-    name.includes("электрощит") ||
-    name.includes("венткамер")
-  ) {
-    return "technical";
-  }
-  return undefined;
-};
-
-// Отдельный компонент для элемента с поддержкой Drag-and-Drop
-interface SortableRoomItemProps {
+interface SortableRoomProps {
   id: string;
   index: number;
   form: UseFormReturn<PremisesFormValues>;
   options: typeof roomList;
-  handleRoomNameChange: (value: string | null, index: number) => void;
-  handleCreateOption: (inputValue: string, index: number) => void;
+  onName: (index: number, name: string) => void;
   onRemove: () => void;
 }
 
-const SortableRoomItem: React.FC<SortableRoomItemProps> = ({
-  id,
-  index,
-  form,
-  options,
-  handleRoomNameChange,
-  handleCreateOption,
-  onRemove,
-}) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 10 : 1,
-    opacity: isDragging ? 0.8 : 1,
-  };
-
+function SortableRoom({ id, index, form, options, onName, onRemove }: SortableRoomProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   return (
-    <article
-      ref={setNodeRef}
-      style={style}
-      className={`flex items-center gap-2 rounded-lg border border-border bg-card p-2 relative ${
-        isDragging ? "shadow-md" : ""
-      }`}
-    >
-      {/* Кнопка (грип) за которую тянем */}
-      <div
-        {...attributes}
-        {...listeners}
-        className="flex h-11 w-8 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground touch-none"
-      >
+    <article ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
+      className={cn("relative flex min-w-0 items-start gap-1 border-b border-border py-2 sm:gap-2 sm:rounded-lg sm:border sm:bg-card sm:p-2", isDragging && "shadow-md")}>
+      <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners}
+        aria-label={`Переместить помещение ${index + 1}`} className="flex size-11 shrink-0 touch-none cursor-grab items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">
         <GripVertical aria-hidden="true" size={20} strokeWidth={1.75} />
-      </div>
-
-      {/* Выводим index + 1 вместо room.order для всегда правильной визуальной последовательности */}
-      <span className="w-5 shrink-0 text-center font-mono text-sm text-muted-foreground">
-        {index + 1}
-      </span>
-
-      <FormField
-        control={form.control}
-        name={`rooms.${index}.name`}
-        render={({ field }) => (
-          <FormItem className="relative min-w-0 flex-1">
-            <FormControl>
-              <StyledSelect
-                placeholder="Помещение..."
-                aria-label={`Название помещения ${index + 1}`}
-                onBlur={field.onBlur}
-                options={options}
-                onChange={(val) => handleRoomNameChange(val, index)}
-                value={
-                  options.find((option) => option.value === field.value) || null
-                }
-                onCreateOption={(inputValue: string) =>
-                  handleCreateOption(inputValue, index)
-                }
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
+      </button>
+      <span className="hidden h-11 w-5 shrink-0 items-center justify-center font-mono text-xs text-muted-foreground sm:flex">{String(index + 1).padStart(2, "0")}</span>
+      <FormField control={form.control} name={`rooms.${index}.name`} render={({ field }) => (
+        <FormItem className="min-w-0 flex-1">
+          <FormControl>
+            <StyledSelect placeholder="Название помещения" aria-label={`Название помещения ${index + 1}`}
+              options={options} onBlur={field.onBlur} value={field.value ? { label: field.value, value: field.value } : null}
+              onChange={value => onName(index, value ?? "")} onCreateOption={value => onName(index, value.trim())} />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )} />
       <RemoveIconButton label={`Удалить помещение ${index + 1}`} onClick={onRemove} />
     </article>
   );
-};
+}
 
-const PremisesBlock: React.FC<PremisesBlockProps> = ({ onNext, onBack }) => {
-  const { premisesData, setPremisesData } = useBriefStore();
+export default function PremisesBlock({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
+  const premisesData = useBriefStore(s => s.premisesData);
+  const setPremisesData = useBriefStore(s => s.setPremisesData);
+  const form = useBriefForm("premisesData", { resolver: zodResolver(PremisesSchema), mode: "onSubmit", defaultValues: premisesData ?? { rooms: [] } });
+  const { fields, append, remove, move } = useFieldArray({ control: form.control, name: "rooms" });
+  const rooms = useWatch({ control: form.control, name: "rooms" }) ?? [];
   const [options, setOptions] = useState(() => {
-    const values = new Map(roomList.map((option) => [option.value, option]));
-    for (const room of useBriefStore.getState().drafts.premisesData?.rooms ?? premisesData?.rooms ?? []) {
-      if (!values.has(room.name)) values.set(room.name, { value: room.name, label: room.name });
+    const values = new Map(roomList.map(option => [option.value, option]));
+    for (const name of [...roomGroups.flatMap<string>(group => group.names), ...form.getValues("rooms").map(room => room.name)]) {
+      if (name.trim() && !values.has(name)) values.set(name, { value: name, label: name });
     }
     return [...values.values()];
   });
-  const [initialRoomId] = useState(() => uuidv4());
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const namedCount = rooms.filter(room => room.name.trim()).length;
+  const protectedIds = premisesData?.rooms.map(room => room.roomId) ?? [];
+  const showTemplates = canUseStarterTemplate(rooms, protectedIds);
 
-  const form = useBriefForm("premisesData", {
-    resolver: zodResolver(PremisesSchema),
-    mode: "onBlur",
-    defaultValues: {
-      rooms: premisesData?.rooms?.length
-        ? premisesData.rooms
-        : [
-            {
-              roomId: initialRoomId,
-              name: "",
-              order: 1,
-              type: undefined,
-            },
-          ],
-    },
-  });
-
-  const {
-    fields: roomFields,
-    append,
-    remove,
-    move, // Извлекаем встроенную функцию move из react-hook-form
-  } = useFieldArray({
-    control: form.control,
-    name: "rooms",
-  });
-
-  // Настройка сенсоров для Drag-and-Drop (мышь + касания на телефоне)
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  // Обработчик окончания перетаскивания
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      const oldIndex = roomFields.findIndex((item) => item.id === active.id);
-      const newIndex = roomFields.findIndex((item) => item.id === over.id);
-      if (oldIndex < 0 || newIndex < 0) return;
-      move(oldIndex, newIndex); // Автоматически меняет элементы местами в форме
+  function rememberNames(names: readonly string[]) {
+    setOptions(previous => {
+      const next = new Map(previous.map(option => [option.value, option]));
+      for (const name of names) if (name.trim() && !next.has(name)) next.set(name, { label: name, value: name });
+      return [...next.values()];
+    });
+  }
+  function addRoom() {
+    append({ roomId: uuidv4(), name: "", order: form.getValues("rooms").length + 1 }, { shouldFocus: false });
+    form.clearErrors("rooms");
+  }
+  function applyTemplate(names: readonly string[]) {
+    const current = form.getValues("rooms");
+    // Recheck live form values so a repeated press cannot add a second template.
+    if (!canUseStarterTemplate(current, protectedIds)) return;
+    const plan = planRoomAdditions(current, names, uuidv4, false, protectedIds);
+    rememberNames(names);
+    for (const { index, room } of plan.fills) {
+      form.setValue(`rooms.${index}`, room, { shouldDirty: true });
     }
-  };
-
-  function onSubmit(data: PremisesFormValues) {
+    if (plan.appends.length) append(plan.appends, { shouldFocus: false });
+    form.clearErrors("rooms");
+  }
+  function rename(index: number, name: string) {
+    const old = form.getValues(`rooms.${index}`);
+    const value = name.trim();
+    if (old.name === value) return;
+    rememberNames([value]);
+    form.setValue(`rooms.${index}`, { ...old, name: value, type: detectRoomType(value) }, { shouldDirty: true });
+    if (value) form.clearErrors(`rooms.${index}.name`);
+  }
+  function dragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+    const from = fields.findIndex(field => field.id === active.id);
+    const to = fields.findIndex(field => field.id === over.id);
+    if (from >= 0 && to >= 0) move(from, to);
+  }
+  function submit(data: PremisesFormValues) {
+    const invalid = data.rooms.findIndex(room => !room.name.trim());
+    if (invalid >= 0) {
+      form.setError(`rooms.${invalid}.name`, { message: "Укажите название помещения" });
+      return;
+    }
     try {
-      // ПЕРЕСЧЕТ: Перезаписываем 'order' перед отправкой в стор,
-      // чтобы после всех удалений и сортировок данные в базе были чистыми (1, 2, 3...)
-      const normalizedData = {
-        ...data,
-        rooms: data.rooms.map((room, i) => ({
-          ...room,
-          order: i + 1,
-        })),
-      };
-
-      setPremisesData(normalizedData);
+      setPremisesData({ ...data, rooms: data.rooms.map((room, index) => ({ ...room, name: room.name.trim(), order: index + 1 })) });
       toast.success("Помещения сохранены");
       onNext();
     } catch (error) {
       console.error(error);
-      toast.error("Ошибка при попытке сохранения данных");
+      toast.error("Не удалось сохранить помещения");
     }
   }
-
-  const handleCreateOption = (inputValue: string, index: number) => {
-    const newOption = { label: inputValue, value: inputValue };
-    setOptions((prev) => [...prev, newOption]);
-    form.setValue(`rooms.${index}.name`, inputValue);
-
-    const detectedType = autoDetectRoomType(inputValue);
-    if (detectedType) {
-      form.setValue(`rooms.${index}.type`, detectedType);
-    }
-  };
-
-  const handleRoomNameChange = (value: string | null, index: number) => {
-    if (!value) {
-      form.setValue(`rooms.${index}.name`, "", { shouldDirty: true });
-      form.setValue(`rooms.${index}.type`, undefined, { shouldDirty: true });
-      return;
-    }
-    form.setValue(`rooms.${index}.name`, value);
-
-    const detectedType = autoDetectRoomType(value);
-    if (detectedType) {
-      form.setValue(`rooms.${index}.type`, detectedType);
-    }
-  };
-
+  const listError = form.formState.errors.rooms;
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="w-full">
-        <BriefBlockMain title="Состав помещений">
-          <FormBlock>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={roomFields.map((f) => f.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {roomFields.map((room, index) => (
-                  <SortableRoomItem
-                    key={room.id}
-                    id={room.id}
-                    index={index}
-                    form={form}
-                    options={options}
-                    handleRoomNameChange={handleRoomNameChange}
-                    handleCreateOption={handleCreateOption}
-                    onRemove={() => {
-                      if (window.confirm("Удалить помещение? Связанные пожелания сохранятся для уточнения.")) remove(index);
-                    }}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-          </FormBlock>
-
-          <FormBlock>
-            <AddButton
-              onClick={() =>
-                append({
-                  roomId: uuidv4(),
-                  name: "",
-                  order: roomFields.length + 1,
-                  type: undefined,
-                })
-              }
-            >
-              Добавить помещение
-            </AddButton>
-          </FormBlock>
+      <form onSubmit={form.handleSubmit(submit)} className="w-full min-w-0">
+        <BriefBlockMain title="Пространство">
+          <p className="-mt-3 text-sm leading-relaxed text-muted-foreground">Какие помещения вы хотите предусмотреть? Начните со списка комнат, а детали можно уточнить позже.</p>
+          <section className="min-w-0 space-y-3" aria-label="Состав помещений">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold">Ваши помещения <span className="ml-1 font-mono text-sm font-normal text-muted-foreground">{String(namedCount).padStart(2, "0")}</span></h3>
+            </div>
+            {showTemplates && (
+              <section aria-label="Примеры состава квартиры" className="rounded-lg border border-border bg-card px-3 py-3 sm:px-4">
+                <h4 className="text-base font-medium">Начните с примера</h4>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Готовый список можно изменить под себя.</p>
+                <div className="mt-2 divide-y divide-border">
+                  {roomTemplates.map(template => (
+                    <button key={template.id} type="button" onClick={() => applyTemplate(template.names)}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-sm py-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">{template.id === "studio" ? "Студия" : template.id === "oneBedroom" ? "Одна спальня" : "Две спальни"}</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{template.id === "twoBedrooms" ? "Прихожая · Кухня-гостиная · 2 спальни · Ванная комната" : template.names.join(" · ")}</span>
+                      </span>
+                      <Plus aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {fields.length ? (
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>
+                <SortableContext items={fields.map(field => field.id)} strategy={verticalListSortingStrategy}>
+                  <div className="sm:space-y-2">
+                    {fields.map((room, index) => <SortableRoom key={room.id} id={room.id} index={index} form={form} options={options} onName={rename}
+                      onRemove={() => { if (window.confirm("Удалить помещение? Связанные позиции отделки, оборудования и инженерии сохранятся для уточнения.")) remove(index); }} />)}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            ) : null}
+            <Button type="button" variant="outline" className="w-full" onClick={addRoom}>
+              <Plus aria-hidden="true" strokeWidth={1.75} /> Добавить помещение
+            </Button>
+            <p className="text-sm text-muted-foreground">Выберите название из списка или введите своё. Одинаковые названия допустимы.</p>
+            {(listError?.message || listError?.root?.message) && <p role="alert" className="text-sm text-destructive">{listError.message ?? listError.root?.message}</p>}
+          </section>
         </BriefBlockMain>
         <BottomButtonBlock onBack={onBack} />
       </form>
     </Form>
   );
-};
-
-export default PremisesBlock;
+}
