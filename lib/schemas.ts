@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { finishPriorityKeys } from "./finish-options.ts";
 import { changeDecisions, partitionStates, occupancyStates } from "./planning-options.ts";
 
 export { CommonDataSchema, type CommonFormValues } from "./brief-object.ts";
@@ -208,7 +209,13 @@ export const clearEquipmentSuggestionsCache = () => {
 export { ResidentsSchema, type ResidentsFormValues } from "./brief-lifestyle.ts";
 
 // ? Монтаж
+export const FinishPreferencesSchema = z.object({
+  priorities: z.array(z.enum(finishPriorityKeys)).optional(),
+  notes: z.string().optional(),
+}).strict();
+
 export const ConstructionInfoSchema = z.object({
+  preferences: FinishPreferencesSchema.optional(),
   floor: z.array(
     z
       .object({

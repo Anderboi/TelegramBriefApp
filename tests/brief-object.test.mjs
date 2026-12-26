@@ -64,7 +64,7 @@ test("legacy v1 answers and a partial old draft can still be imported and export
   file.fileVersion = 1; file.storageVersion = 4;
   const imported = parseBriefFile(JSON.stringify(file));
   assert.deepEqual(imported.data, state);
-  assert.equal(JSON.parse(createBriefFile(imported.data)).fileVersion, 5);
+  assert.equal(JSON.parse(createBriefFile(imported.data)).fileVersion, 6);
   assert.equal(confirm({ ...old, objectType: "apartment" }).area, 50);
 });
 

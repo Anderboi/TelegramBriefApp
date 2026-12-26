@@ -1,9 +1,10 @@
-import type { ConstructionFormValues, EngineeringSystemsType } from "@/lib/schemas";
+import type { EngineeringSystemsType } from "@/lib/schemas";
+import type { ConstructionCategory } from "../constants";
 import type { BriefDrafts, BriefDraftValues } from "./drafts";
 
 export type EditorValues = {
   constructionData: {
-    category: keyof ConstructionFormValues;
+    category: ConstructionCategory;
     index: number;
     type: string;
     material: string;

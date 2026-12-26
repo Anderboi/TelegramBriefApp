@@ -84,7 +84,7 @@ test("oversize files are rejected before JSON parsing", () => {
      const file=envelope({...empty(),demolitionData:{planChange:true,planChangeInfo:"Объединить кухню и гостиную"},lastStep:4});
      delete file.data.interiorData; file.fileVersion=version; file.storageVersion=4;
      const restored=parseBriefFile(JSON.stringify(file));
-     assert.equal(restored.fileVersion,5);
+     assert.equal(restored.fileVersion,6);
      assert.equal(restored.storageVersion,5);
      assert.equal(restored.data.lastStep,5);
      assert.equal(restored.data.interiorData,null);

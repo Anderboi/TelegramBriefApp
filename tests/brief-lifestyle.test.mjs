@@ -55,7 +55,7 @@ test("legacy v1 and v2 files remain readable and are re-exported as v3", () => {
     const file = JSON.parse(createBriefFile(state)); file.fileVersion = fileVersion; file.storageVersion = 4;
     const restored = parseBriefFile(JSON.stringify(file));
     assert.deepEqual(restored.data, state);
-    assert.equal(restored.fileVersion, 5);
+    assert.equal(restored.fileVersion, 6);
   }
 });
 test("v3 round-trip preserves new confirmed answers and unfinished raw text", () => {

@@ -9,6 +9,7 @@ import {
   PremisesSchema,
   DemolitionSchema,
   ConstructionInfoSchema,
+  FinishPreferencesSchema,
   EquipmentBlockSchema,
   EngineeringSystemsSchema,
   RoomTypeEnum,
@@ -16,7 +17,7 @@ import {
 import type { NavigationState } from "./brief-navigation.ts";
 
 export const BRIEF_FILE_FORMAT = "21.11.brief";
-export const BRIEF_FILE_VERSION = 5;
+export const BRIEF_FILE_VERSION = 6;
 export const BRIEF_FILE_STORAGE_VERSION = 5;
 export const MAX_BRIEF_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -53,6 +54,7 @@ const finishItems = z.array(z.object({
 }).strict());
 const rawConstruction = z.object({
   floor: finishItems, ceiling: finishItems, walls: finishItems,
+  preferences: FinishPreferencesSchema.optional(),
 }).strict();
 const systemItems = z.array(z.object({
   id: number, system: text, rooms: refs,
@@ -101,7 +103,7 @@ const dataSchema = z.object({
 }).strict();
 const envelopeSchema = z.object({
   format: z.literal(BRIEF_FILE_FORMAT),
-  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(BRIEF_FILE_VERSION)]),
+  fileVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(BRIEF_FILE_VERSION)]),
   storageVersion: z.union([z.literal(4), z.literal(BRIEF_FILE_STORAGE_VERSION)]),
   exportedAt: z.string().datetime(),
   data: dataSchema,

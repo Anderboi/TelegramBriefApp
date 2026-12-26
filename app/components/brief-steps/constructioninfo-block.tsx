@@ -7,7 +7,10 @@ import { applyEditorToForm, usePersistentEditor } from "@/lib/hooks/usePersisten
 import type { EditorValues } from "@/lib/store/editor-drafts";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Settings2, Trash2 } from "lucide-react";
+import { BookOpen, Settings2, Trash2 } from "lucide-react";
+import FinishPreferences from "./finish-preferences";
+import { countFinishPriorities, MAX_FINISH_PRIORITIES } from "@/lib/finish-options";
+import { toast } from "sonner";
 
 import { useBriefStore } from "@/lib/store/briefStore";
 import { cn } from "@/lib/utils";
@@ -29,14 +32,13 @@ import BottomButtonBlock from "@/components/ui/bottom-button-block";
 import AddButton from "@/components/add-button";
 import { ResponsivePanel } from "@/components/responsive-panel";
 import GuideContent from "@/components/guide-content";
-import { CONSTRUCTION_SECTIONS } from '@/lib/constants';
+import { CONSTRUCTION_SECTIONS, type ConstructionCategory } from '@/lib/constants';
 
 interface ConstructionFormProps {
   onNext: () => void;
   onBack: () => void;
 }
 
-type ConstructionCategory = keyof ConstructionFormValues;
 type ConstructionItem = NonNullable<ConstructionFormValues[ConstructionCategory][number]>;
 
 
@@ -192,6 +194,10 @@ export default function ConstructionInfoBlock({
   };
 
   const onSubmit = (data: ConstructionFormValues) => {
+    if (countFinishPriorities(data.preferences?.priorities) > MAX_FINISH_PRIORITIES) {
+      toast.error("Выберите не больше трёх приоритетов отделки");
+      return;
+    }
     try {
       setConstructionData(data);
       onNext();
@@ -207,14 +213,16 @@ export default function ConstructionInfoBlock({
         className="flex-1 flex w-full flex-col"
       >
         <BriefBlockMain title="Отделка">
+          <p className="-mt-3 text-sm leading-relaxed text-muted-foreground">Укажите важные свойства и желаемые материалы. Если ещё не определились, оставьте выбор открытым. Все вопросы необязательны.</p>
           {availableRooms.length === 0 ? (
-            <div className="p-6 text-center bg-amber-50 rounded-xl border border-amber-200">
-              <p className="text-sm text-amber-800">
+            <div className="rounded-lg border border-border bg-card p-4 text-center">
+              <p className="text-sm text-muted-foreground">
                 Сначала добавьте помещения в разделе «Помещения»
               </p>
             </div>
           ) : (
             <Accordion type="multiple" className="w-full space-y-2">
+              <FinishPreferences form={form} />
               {CONSTRUCTION_SECTIONS.map((section) => {
                 const items = watchedSections[section.key] || [];
                 return (
@@ -229,7 +237,7 @@ export default function ConstructionInfoBlock({
                           {section.label}
                         </span>
                         {items.length > 0 && (
-                          <span className="text-xs bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full ml-2">
+                          <span className="ml-2 font-mono text-xs text-muted-foreground">
                             {items.length}
                           </span>
                         )}
@@ -240,11 +248,11 @@ export default function ConstructionInfoBlock({
                         item ? (
                           <div
                             key={idx}
-                            className="flex items-start justify-between p-3 rounded-xl bg-secondary/20 border gap-3"
+                            className="flex items-start justify-between gap-2 rounded-md border border-border bg-background p-2"
                           >
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-sm truncate">
-                                {item.material || "Материал не указан"}
+                                {item.material || item.type || "Материал не указан"}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1 leading-snug">
                                 {item.rooms?.length > 0
@@ -264,7 +272,8 @@ export default function ConstructionInfoBlock({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="size-8"
+                                className="size-11 shrink-0"
+                                aria-label="Редактировать отделку"
                                 onClick={() =>
                                   handleEdit(section.key, idx, item)
                                 }
@@ -275,7 +284,8 @@ export default function ConstructionInfoBlock({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="size-8 text-muted-foreground hover:text-destructive"
+                                className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
+                                aria-label="Удалить отделку"
                                 onClick={() => handleDelete(section.key, idx)}
                               >
                                 <Trash2 className="size-4" />
@@ -289,9 +299,9 @@ export default function ConstructionInfoBlock({
                         type="button"
                         variant="secondary"
                         onClick={() => handleOpenGuide(section.key)}
-                        className="//rounded-xl border border-dashed bg-secondary/50 text-sm w-full min-h-11 cursor-pointer"
+                        className="w-full min-h-11 text-sm"
                       >
-                        📖 Помощь в выборе
+                        <BookOpen aria-hidden="true" className="size-4" strokeWidth={1.75} /> Помощь в выборе
                       </Button>
 
                       <AddButton onClick={() => handleAddNew(section.key)}>
@@ -363,7 +373,8 @@ export default function ConstructionInfoBlock({
                             type="button"
                             variant={isSelected ? "default" : "secondary"}
                             size="sm"
-                            className="text-xs h-7 rounded-full transition-all"
+                            className="min-h-11 h-auto whitespace-normal rounded-md px-3 py-2 text-sm"
+                            aria-pressed={isSelected}
                             onClick={() =>
                               editing &&
                               setEditing({
@@ -391,7 +402,7 @@ export default function ConstructionInfoBlock({
                       onClick={toggleAllRooms}
                       disabled={availableRooms.length === 0}
                       className={cn(
-                        "h-8 text-xs px-2",
+                        "min-h-11 text-xs px-2",
                         isAllSelected && "opacity-70",
                       )}
                     >
@@ -424,7 +435,8 @@ export default function ConstructionInfoBlock({
                             ? "default"
                             : "outline"
                         }
-                        className="rounded-xl min-h-[36px] px-3 text-sm"
+                        className="min-h-11 h-auto whitespace-normal rounded-md px-3 py-2 text-sm"
+                        aria-pressed={editing.rooms.includes(room.roomId)}
                         onClick={() => toggleRoom(room.roomId)}
                       >
                         {roomLabel(room)}

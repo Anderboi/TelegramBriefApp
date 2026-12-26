@@ -4,6 +4,7 @@ import { lifestyleRecommendations } from "./lifestyle.ts";
 import { interiorRecommendations } from "./interior.ts";
 import { spaceRecommendations } from "./space.ts";
 import { planningRecommendations } from "./planning.ts";
+import { finishRecommendations } from "./finishes.ts";
 
 // Add other section providers here as their questions evolve.
 export function getBriefRecommendations(state: NavigationState, step: number): Recommendation[] {
@@ -12,6 +13,15 @@ export function getBriefRecommendations(state: NavigationState, step: number): R
   if (step === 3) return spaceRecommendations(state.drafts.premisesData ?? state.premisesData, draft ?? state.residentsData);
   if (step === 4) return interiorRecommendations(state.drafts.interiorData ?? state.interiorData);
   if (step === 5) return planningRecommendations(state.drafts.demolitionData ?? state.demolitionData, state.drafts.commonData ?? state.commonData);
+  if (step === 6) {
+    const object = state.drafts.commonData ?? state.commonData;
+    return finishRecommendations({
+      condition: object?.condition, purpose: object?.purpose,
+      residents: draft ?? state.residentsData,
+      interior: state.drafts.interiorData ?? state.interiorData,
+      preferences: (state.drafts.constructionData ?? state.constructionData)?.preferences,
+    });
+  }
   return [];
 }
 

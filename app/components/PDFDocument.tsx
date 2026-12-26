@@ -1,4 +1,5 @@
 import React from "react";
+import { finishSummary } from "@/lib/finish-options";
 import { planningSummary } from "@/lib/planning-options";
 import type { InteriorFormValues } from "@/lib/brief-interior";
 import { interiorSummary } from "@/lib/interior-options";
@@ -588,6 +589,12 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
               <View style={S.sectionRow}>
                 <SectionLabel number="06" title="Отделка" />
                 <View style={S.sectionContent}>
+                  {finishSummary(constructionData.preferences).map(row => (
+                    <Field key={row.label} label={row.label} value={row.value} />
+                  ))}
+                  {!constructionData.floor.length && !constructionData.walls.length && !constructionData.ceiling.length && (
+                    <Text style={S.emptyValue}>Конкретные материалы пока не указаны</Text>
+                  )}
                   {/* Шапка колонок */}
                   <View style={{ flexDirection: "row", marginBottom: 6 }}>
                     <Text style={[S.fieldLabel, { width: "45%" }]}>

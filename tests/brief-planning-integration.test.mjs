@@ -7,7 +7,7 @@ import { migrateBriefState } from '../lib/store/migrations.ts';
 
 test('v5 file preserves distinct planning and finish snapshots',()=>{
  const state={...emptyBriefData(),demolitionData:{partitionState:'partial',changeDecisions:{planChange:'discuss'},planChangeInfo:'Новые перегородки'},constructionData:{floor:[],walls:[],ceiling:[]},drafts:{demolitionData:{changeDecisions:{preparationChange:'change'},preparationChangeInfo:'Проверить стяжку'}},lastStep:5};
- const restored=parseBriefFile(createBriefFile(state));assert.equal(restored.fileVersion,5);assert.equal(restored.storageVersion,5);assert.deepEqual(restored.data,state);
+ const restored=parseBriefFile(createBriefFile(state));assert.equal(restored.fileVersion,6);assert.equal(restored.storageVersion,5);assert.deepEqual(restored.data,state);
 });
 test('v4 combined step maps to planning or finishes without changing data',()=>{
  for(const pending of [true,false]){
