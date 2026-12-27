@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { engineeringNeedKeys } from "./engineering-options.ts";
 import { roomAreaError } from "./room-details.ts";
 import { finishPriorityKeys } from "./finish-options.ts";
 import { changeDecisions, partitionStates, occupancyStates } from "./planning-options.ts";
@@ -296,7 +297,13 @@ export const DemolitionSchema = z.object({
 export type DemolitionType = z.infer<typeof DemolitionSchema>;
 
 // ? Инженерные Системы
+export const EngineeringNeedsSchema = z.object({
+  selected: z.array(z.enum(engineeringNeedKeys)).optional(),
+  notes: z.string().optional(),
+}).strict();
+
 export const EngineeringSystemsSchema = z.object({
+  needs: EngineeringNeedsSchema.optional(),
   heatingSystem: z
     .array(
       z.object({

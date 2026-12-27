@@ -103,7 +103,11 @@ export function getBriefContext(state: NavigationState, step: number): BriefCont
     }
     case 8: {
       const { value, draft } = effective(state, "engineeringData");
-      if (value) add("Позиций инженерии", [value.heatingSystem, value.warmFloorRooms, value.conditioningSystem, value.purificationSystem, value.electricSystem].reduce((sum, items) => sum + (items?.length ?? 0), 0), draft);
+      if (value) {
+        add("Позиций инженерии", [value.heatingSystem, value.warmFloorRooms, value.conditioningSystem, value.purificationSystem, value.electricSystem].reduce((sum, items) => sum + (items?.length ?? 0), 0), draft);
+        const count = new Set(value.needs?.selected ?? []).size;
+        if (count) add("Пожеланий к комфорту", count, draft);
+      }
       return { metrics, question: "Что для вас значит комфорт?", explanation: "Опишите пожелания к температуре, воздуху и освещению. Подбор и проверка конкретных инженерных решений выполняются отдельно." };
     }
     default:

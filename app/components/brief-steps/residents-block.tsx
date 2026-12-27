@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Check, ChevronDown, Info, Coffee, Dumbbell, GraduationCap, Laptop, Music2, Plus, Users, Armchair, type LucideIcon } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Info, Coffee, Dumbbell, GraduationCap, Laptop, Music2, Plus, Users, Armchair, X, type LucideIcon } from "lucide-react";
 import { useFieldArray, useWatch } from "react-hook-form";
+import { Popover } from "radix-ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,38 @@ const habitHelp: Record<Habit, string> = {
   sport: "Свободная зона для упражнений, хранение инвентаря, подходящее покрытие пола, вентиляция и достаточное пространство для движения.",
   quiet: "Уединённое место для отдыха, возможность закрыть дверь, мягкий свет и решения для снижения бытового шума.",
 };
+
+// Keep the help control separate from the checkbox label. Use the same
+// Radix popover, semantic tokens and mobile target as the engineering step.
+function HabitHelp({ habit, selected }: { habit: Habit; selected: boolean }) {
+  const titleId = useId();
+  const descriptionId = useId();
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button type="button" aria-label={`Подробнее: ${habits[habit]}`}
+          className={cn("flex min-h-11 w-11 shrink-0 items-center justify-center rounded-r-lg border-l focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground", selected ? "border-current/20 hover:bg-primary-foreground/10" : "border-border text-muted-foreground hover:bg-accent")}>
+          <Info className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content side="bottom" align="end" sideOffset={8} collisionPadding={12}
+          aria-labelledby={titleId} aria-describedby={descriptionId}
+          className="z-50 w-72 max-w-[var(--radix-popover-content-available-width)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md outline-none">
+          <div className="flex items-start gap-2">
+            <p id={titleId} className="flex-1 pt-1 text-sm font-medium">{habits[habit]}</p>
+            <Popover.Close asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label="Закрыть пояснение" className="size-11 shrink-0 -mt-2 -mr-2">
+                <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            </Popover.Close>
+          </div>
+          <p id={descriptionId} className="text-sm leading-relaxed text-muted-foreground">{habitHelp[habit]}</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
 
 type Topic = "household" | "habits" | "pets" | "comfort";
 const topics: Topic[] = ["household", "habits", "pets", "comfort"];
@@ -93,7 +126,6 @@ export default function ResidentsBlock({ onNext, onBack }: { onNext: () => void;
   };
   const selectedHabits = useWatch({ control, name: "habits" });
   const notes = useWatch({ control, name: ["habitNotes", "hobbies", "healthIssues"] });
-  const [openHelp, setOpenHelp] = useState<Habit | null>(null);
   const adults = useFieldArray({ control, name: "adults" });
   const children = useFieldArray({ control, name: "children" });
   const [petStatus, hasPets] = useWatch({ control, name: ["petStatus", "hasPets"] });
@@ -193,9 +225,7 @@ export default function ResidentsBlock({ onNext, onBack }: { onNext: () => void;
               <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2">
                 {habitKeys.map((habit, index) => {
                   const selected = (field.value ?? []).includes(habit);
-                  const expanded = openHelp === habit;
                   const Icon = icons[habit];
-                  const helpId = `habit-help-${habit}`;
                   return (
                     <div key={habit} className="min-w-0">
                       <div className={cn("flex min-w-0 items-stretch rounded-lg border", selected ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-card-foreground")}>
@@ -207,16 +237,7 @@ export default function ResidentsBlock({ onNext, onBack }: { onNext: () => void;
                             {selected && <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />}
                           </span>
                         </label>
-                        <button type="button" aria-label={`Что предусмотреть: ${habits[habit]}`} aria-expanded={expanded} aria-controls={helpId}
-                          onClick={() => setOpenHelp(expanded ? null : habit)}
-                          onKeyDown={(event) => { if (event.key === "Escape" && expanded) { event.preventDefault(); setOpenHelp(null); } }}
-                          className={cn("flex min-h-11 w-11 shrink-0 items-center justify-center rounded-r-lg border-l focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground", selected ? "border-current/20 hover:bg-primary-foreground/10" : "border-border text-muted-foreground hover:bg-accent", expanded && "ring-1 ring-inset ring-current")}>
-                          <Info aria-hidden="true" className="size-5" strokeWidth={1.75} />
-                        </button>
-                      </div>
-                      <div id={helpId} hidden={!expanded} className="mt-1 rounded-lg border border-border bg-muted p-3 text-sm leading-relaxed text-foreground">
-                        <p className="mb-1 font-medium">Что можно предусмотреть</p>
-                        <p>{habitHelp[habit]}</p>
+                        <HabitHelp habit={habit} selected={selected} />
                       </div>
                     </div>
                   );

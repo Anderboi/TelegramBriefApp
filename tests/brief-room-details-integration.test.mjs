@@ -27,7 +27,7 @@ test('moving items leaves old room wishes and target wishes unchanged',()=>{
 });
 test('portable v8 roundtrips confirmed and incomplete area draft',()=>{
  const state={...empty(),premisesData:{rooms},equipmentData:data,drafts:{equipmentData:{rooms:[{...data.rooms[0],details:{area:'14.'}},data.rooms[1]]}}};
- const restored=parseBriefFile(createBriefFile(state));assert.equal(restored.fileVersion,8);assert.deepEqual(restored.data,state);
+ const restored=parseBriefFile(createBriefFile(state));assert.equal(restored.fileVersion,9);assert.deepEqual(restored.data,state);
 });
 test('v6 import remains unchanged, invalid confirmed area rejected',()=>{
  const old=JSON.parse(createBriefFile({...empty(),equipmentData:{rooms:[{room_id:A,room_name:'Кухня',equipment:[]}]}}));old.fileVersion=6;

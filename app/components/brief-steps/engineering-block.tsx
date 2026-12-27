@@ -8,6 +8,8 @@ import type { EditorValues } from "@/lib/store/editor-drafts";
 import { formatRoomReference, roomLabel } from "@/lib/room-links";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Settings2, Trash2 } from "lucide-react";
+import EngineeringNeedsFields from "@/components/engineering-needs-fields";
+import { engineeringSystemKeys, type EngineeringCategory } from "@/lib/engineering-options";
 
 import { useBriefStore } from "@/lib/store/briefStore";
 import { cn } from "@/lib/utils";
@@ -39,7 +41,7 @@ interface EngineeringFormProps {
   onBack: () => void;
 }
 
-type CategoryKey = keyof EngineeringSystemsType;
+type CategoryKey = EngineeringCategory;
 type EngineeringItem = NonNullable<EngineeringSystemsType[CategoryKey]>[number];
 
 // Добавлен optionKey для связи со справочником ENGINEERING_OPTIONS
@@ -87,7 +89,7 @@ export default function EngineeringBlock({
   onBack,
   onNext,
 }: EngineeringFormProps) {
-  const { engineeringData, setEngineeringData, premisesData } = useBriefStore();
+  const { engineeringData, setEngineeringData, premisesData, commonData, residentsData, equipmentData, drafts } = useBriefStore();
   const availableRooms = premisesData?.rooms || [];
 
   const form = useBriefForm("engineeringData", {
@@ -101,6 +103,14 @@ export default function EngineeringBlock({
     name: ["heatingSystem", "warmFloorRooms", "conditioningSystem", "purificationSystem", "electricSystem"] as const,
   });
   const watchedSections = { heatingSystem, warmFloorRooms, conditioningSystem, purificationSystem, electricSystem };
+  const needs = useWatch({ control: form.control, name: "needs" });
+  const object = drafts.commonData ?? commonData;
+  const residents = drafts.residentsData ?? residentsData;
+  const equipment = drafts.equipmentData ?? equipmentData;
+  const [systemsOpen, setSystemsOpen] = useState(() =>
+    useBriefStore.getState().editorDraft?.section === "engineeringData" ||
+    engineeringSystemKeys.some(key => Boolean(form.getValues(key)?.length))
+  );
 
   type PanelState =
     | { mode: "edit"; data: EditingState }
@@ -242,6 +252,14 @@ export default function EngineeringBlock({
         className="flex-1 flex w-full flex-col"
       >
         <BriefBlockMain title="Инженерные системы">
+          <EngineeringNeedsFields needs={needs} context={{
+            objectType: object?.objectType, condition: object?.condition,
+            habits: residents?.habits, rooms: availableRooms, equipmentRooms: equipment?.rooms,
+          }} onChange={next=>form.setValue("needs", next, {shouldDirty:true, shouldValidate:true})}/>
+          <details className="mt-4 rounded-lg border border-border bg-card px-3 sm:px-4" open={systemsOpen} onToggle={event=>setSystemsOpen(event.currentTarget.open)}>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">Конкретные системы (если уже знаете)</summary>
+            <div className="space-y-3 pb-3">
+              <p className="text-sm text-muted-foreground">Укажите известные системы и оборудование. Окончательный выбор и возможность установки уточняются со специалистом.</p>
           {availableRooms.length === 0 ? (
             <div className="p-6 text-center bg-amber-50 rounded-xl border border-amber-200">
               <p className="text-sm text-amber-800">
@@ -339,6 +357,9 @@ export default function EngineeringBlock({
               })}
             </Accordion>
           )}
+
+            </div>
+          </details>
 
           <ResponsivePanel
             title={

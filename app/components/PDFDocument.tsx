@@ -1,4 +1,5 @@
 import React from "react";
+import { engineeringNeedsSummary } from "@/lib/engineering-options";
 import { roomDetailSummary } from "@/lib/room-details";
 import { finishSummary } from "@/lib/finish-options";
 import { planningSummary } from "@/lib/planning-options";
@@ -765,6 +766,9 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
           <View style={S.section}>
             <SectionLabel number="08" title={"Инженерные\nсистемы"} />
           </View>
+          {engineeringNeedsSummary(engineeringData.needs).map(row=>(
+            <Field key={row.label} label={row.label} value={row.value}/>
+          ))}
 
           {/* Шапка колонок */}
           <View style={{ flexDirection: "row", marginBottom: 8 }}>

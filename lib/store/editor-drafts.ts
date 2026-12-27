@@ -1,4 +1,4 @@
-import type { EngineeringSystemsType } from "@/lib/schemas";
+import type { EngineeringCategory } from "../engineering-options.ts";
 import type { ConstructionCategory } from "../constants";
 import type { BriefDrafts, BriefDraftValues } from "./drafts";
 
@@ -12,7 +12,7 @@ export type EditorValues = {
     isNew: boolean;
   };
   engineeringData: {
-    category: keyof EngineeringSystemsType;
+    category: EngineeringCategory;
     id: number;
     system: string;
     rooms: string[];
