@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Check, Info, Lightbulb, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { engineeringExplanations } from "@/lib/engineering-explanations";
+import EngineeringRecommendations from "@/components/engineering-recommendations";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -79,6 +80,7 @@ export default function EngineeringNeedsFields({ needs, context, onChange }: {
         </AccordionItem>;
       })}
     </Accordion>
+    <EngineeringRecommendations context={context} needs={needs}/>
     <details className="rounded-lg border border-border px-3 bg-card">
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">Дополнительные пожелания{needs?.notes?.trim()?' · заполнено':''}</summary>
       <div className="space-y-2 pb-3">
