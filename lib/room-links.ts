@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { hasRoomDetails } from "./room-details.ts";
 import type {
   ConstructionFormValues,
   EngineeringSystemsType,
@@ -94,23 +95,25 @@ function bindEquipment(items: readonly Equipment[], roomId: string): Equipment[]
   });
 }
 
-/** Active rooms follow the current list; orphaned groups with items survive. */
+/** Active rooms follow the current list; orphaned items and wishes survive. */
 export function syncEquipmentRooms(
   data: EquipmentBlockFormValues | null,
   rooms: readonly Premise[],
 ): EquipmentBlockFormValues {
   const groups = data?.rooms ?? [];
   const activeIds = new Set(rooms.map((room) => room.roomId));
-  const activeGroups = rooms.map((room) => ({
-    room_id: room.roomId,
-    room_name: room.name,
-    equipment: bindEquipment(
-      groups.filter((group) => group.room_id === room.roomId).flatMap((group) => group.equipment),
-      room.roomId,
-    ),
-  }));
+  const activeGroups = rooms.map((room) => {
+    const matched = groups.filter((group) => group.room_id === room.roomId);
+    const details = matched.find(group => group.details !== undefined)?.details;
+    return {
+      room_id: room.roomId,
+      room_name: room.name,
+      equipment: bindEquipment(matched.flatMap(group => group.equipment), room.roomId),
+      ...(details !== undefined && { details }),
+    };
+  });
   const orphanGroups = groups
-    .filter((group) => !activeIds.has(group.room_id) && group.equipment.length > 0)
+    .filter((group) => !activeIds.has(group.room_id) && (group.equipment.length > 0 || hasRoomDetails(group.details)))
     .map((group) => ({ ...group, equipment: bindEquipment(group.equipment, group.room_id) }));
   return { rooms: [...activeGroups, ...orphanGroups] };
 }
@@ -206,9 +209,14 @@ export function assignUnresolvedEquipment(
   if (data.rooms.filter((group) => group.room_id === sourceId).length !== 1) {
     throw new Error("Неоднозначная группа предметов");
   }
-  return syncEquipmentRooms({
-    rooms: data.rooms.map((group) => group.room_id === sourceId
-      ? { ...group, room_id: targetId }
-      : group),
-  }, rooms);
+  const source = data.rooms.find(group => group.room_id === sourceId)!;
+  // Reassign only items. The old room's wishes are not assigned to a different room automatically.
+  const targetExists = data.rooms.some(group => group.room_id === targetId);
+  const groups = data.rooms.flatMap(group => {
+    if (group.room_id === sourceId) return hasRoomDetails(group.details) ? [{ ...group, equipment: [] }] : [];
+    if (group.room_id === targetId) return [{ ...group, equipment: [...group.equipment, ...source.equipment] }];
+    return [group];
+  });
+  if (!targetExists) groups.push({room_id: targetId, room_name: rooms.find(room => room.roomId === targetId)!.name, equipment: source.equipment});
+  return syncEquipmentRooms({rooms: groups}, rooms);
 }

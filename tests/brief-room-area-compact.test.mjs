@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compactRoomAreaSlider, areaFromSlider, clearRoomArea, roomAreaLabel, roomAreaError } from '../lib/room-details.ts';
+test('empty area shows endpoints without creating an answer',()=>{const data={};assert.deepEqual(compactRoomAreaSlider(data),{lower:.5,upper:60,values:[.5,60],step:.5});assert.equal(roomAreaLabel(data),undefined);});
+test('legacy and exact areas are displayed as equal bounds',()=>{assert.deepEqual(compactRoomAreaSlider({area:'24,25'}).values,[24.25,24.25]);assert.deepEqual(compactRoomAreaSlider({},24).values,[24,24]);});
+test('range changes persist both bounds and accept equality',()=>{assert.deepEqual(areaFromSlider([20,28]),{area:undefined,areaRange:{min:'20',max:'28'}});assert.equal(roomAreaLabel(areaFromSlider([24,24])),'24 м²');assert.equal(roomAreaError(areaFromSlider([28,20])),undefined);});
+test('clear suppresses legacy area',()=>{assert.equal(roomAreaLabel(clearRoomArea(),24),undefined);assert.equal(roomAreaError(clearRoomArea()),undefined);});
+test('large values and expanded scale stay reachable',()=>{assert.deepEqual(compactRoomAreaSlider({area:'90'}).values,[90,90]);assert.equal(compactRoomAreaSlider({area:'90'}).upper,100);assert.equal(compactRoomAreaSlider({areaRange:{min:'20',max:'60'}},undefined,120).upper,120);assert.deepEqual(compactRoomAreaSlider({areaRange:{min:'20',max:'60'}},undefined,120).values,[20,60]);});
+test('partial or reversed old draft stays visible and can be corrected',()=>{const data={areaRange:{min:'28',max:'20'}};assert.deepEqual(compactRoomAreaSlider(data).values,[20,28]);assert.ok(roomAreaError(data));assert.equal(roomAreaError(areaFromSlider([20,30])),undefined);assert.equal(areaFromSlider([0,12]),undefined);assert.equal(areaFromSlider([12]),undefined);});

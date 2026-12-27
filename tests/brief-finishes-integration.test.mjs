@@ -10,7 +10,7 @@ const id='11d7c348-9ed1-4a19-99d7-ff10775b00a1';
 test('v5 portable file retains old sections and step',()=>{
   const state={...emptyBriefData(),constructionData:blank,lastStep:6};
   const old=JSON.parse(createBriefFile(state));old.fileVersion=5;
-  const restored=parseBriefFile(JSON.stringify(old));assert.equal(restored.fileVersion,6);assert.equal(restored.storageVersion,5);assert.deepEqual(restored.data,state);
+  const restored=parseBriefFile(JSON.stringify(old));assert.equal(restored.fileVersion,8);assert.equal(restored.storageVersion,5);assert.deepEqual(restored.data,state);
 });
 test('confirmed and draft preferences round trip independently',()=>{
   const state={...emptyBriefData(),constructionData:{...blank,preferences},drafts:{constructionData:{...blank,preferences:{priorities:[],notes:'Черновик'}}}};

@@ -2,6 +2,7 @@ import { readArea, readBudget } from "./brief-object.ts";
 import { interiorSummary } from "./interior-options.ts";
 import { lifestyleTip } from "./brief-lifestyle.ts";
 import { countPlannedChanges } from "./planning-options.ts";
+import { hasRoomDetails } from "./room-details.ts";
 import type { NavigationState } from "./brief-navigation.ts";
 import type { BriefSection } from "./store/drafts.ts";
 
@@ -94,7 +95,10 @@ export function getBriefContext(state: NavigationState, step: number): BriefCont
     }
     case 7: {
       const { value, draft } = effective(state, "equipmentData");
-      if (value) add("Позиций оборудования", value.rooms.reduce((sum, room) => sum + room.equipment.length, 0), draft);
+      if (value) {
+        add("Позиций оборудования", value.rooms.reduce((sum, room) => sum + room.equipment.length, 0), draft);
+        add("Помещений с пожеланиями", value.rooms.filter(room => hasRoomDetails(room.details)).length, draft);
+      }
       return { metrics, question: "Что должно быть под рукой?", explanation: "Подумайте, какими предметами вы пользуетесь ежедневно, а какие вещи уже есть и должны остаться. Список можно дополнить позже." };
     }
     case 8: {

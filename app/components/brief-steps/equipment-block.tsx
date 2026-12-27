@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
 import { applyEditorToForm, usePersistentEditor } from "@/lib/hooks/usePersistentEditor";
@@ -9,6 +9,8 @@ import { assignUnresolvedEquipment, roomLabel, syncEquipmentRooms } from "@/lib/
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Settings2, Trash2, Plus, Minus } from "lucide-react";
+import RoomDetailsFields, { type RoomDetailTab } from "@/components/room-details-fields";
+import { hasRoomDetails, roomAreaError } from "@/lib/room-details";
 
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -85,6 +87,8 @@ export default function EquipmentBlock({
   });
 
   const [editing, setEditing] = usePersistentEditor("equipmentData");
+  const [expandedRoom, setExpandedRoom] = useState(editing?.roomId ?? "");
+  const [roomTabs, setRoomTabs] = useState<Record<string, RoomDetailTab>>(() => editing ? {[editing.roomId]: "items"} : {});
 
   const requestClose = () => {
     if (editing && !window.confirm("Отменить изменения в этой карточке?")) return;
@@ -96,7 +100,7 @@ export default function EquipmentBlock({
     try {
       const next = assignUnresolvedEquipment(form.getValues(), sourceId, targetId, premisesData?.rooms ?? []);
       replaceRooms(next.rooms);
-      toast.success("Предметы перенесены. Нажмите «Далее», чтобы сохранить раздел.");
+      toast.success("Предметы перенесены. Пожелания к прежнему помещению не изменены. Нажмите «Далее».");
     } catch {
       toast.error("Не удалось перенести предметы. Данные не изменены.");
     }
@@ -240,10 +244,18 @@ export default function EquipmentBlock({
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={form.handleSubmit(onSubmit, () => {
+          const invalid = form.getValues("rooms").find(room=>roomAreaError(room.details));
+          if (invalid) {
+            setExpandedRoom(invalid.room_id);
+            setRoomTabs(old=>({...old,[invalid.room_id]:"main"}));
+            toast.error("Проверьте площадь помещения: " + invalid.room_name);
+          } else toast.error("Проверьте заполненные поля в помещениях.");
+        })}
         className="flex-1 flex w-full flex-col"
       >
         <BriefBlockMain title="Наполнение помещений">
+          <p className="mb-4 text-sm text-muted-foreground">Опишите, как будете использовать каждое помещение, что нужно хранить и какие предметы предусмотреть. Все пожелания необязательны.</p>
           {roomsFields.length === 0 ? (
             <div className="p-6 text-center bg-amber-50 rounded-xl border border-amber-200">
               <p className="text-sm text-amber-800">
@@ -251,12 +263,13 @@ export default function EquipmentBlock({
               </p>
             </div>
           ) : (
-            <Accordion type="multiple" className="w-full space-y-2">
+            <Accordion type="single" collapsible value={expandedRoom} onValueChange={setExpandedRoom} className="w-full space-y-2">
               {roomsFields.map((roomField, index) => {
                 const currentRoom = watchRooms[index];
                 if (!currentRoom) return null;
                 const equipmentList = currentRoom.equipment || [];
                 const activeRoom = premisesData?.rooms.find((room) => room.roomId === currentRoom.room_id);
+                const activeTab = roomTabs[currentRoom.room_id] ?? (activeRoom ? "main" : "items");
 
                 // Группируем предметы по категориям
                 const groupedEquipment = equipmentList.reduce(
@@ -270,9 +283,9 @@ export default function EquipmentBlock({
 
                 return (
                   <AccordionItem
-                    value={roomField.id}
+                    value={currentRoom.room_id}
                     key={roomField.id}
-                    className="rounded-lg border border-border px-4 bg-card"
+                    className="rounded-lg border border-border px-3 sm:px-4 bg-card"
                   >
                     <AccordionTrigger className="hover:no-underline py-4">
                       <div className="flex items-center justify-between w-full pr-4">
@@ -281,6 +294,7 @@ export default function EquipmentBlock({
                             ? roomLabel(activeRoom)
                             : `Требуется уточнить: ${currentRoom.room_name}`}
                         </span>
+                        {hasRoomDetails(currentRoom.details) && <span className="ml-auto text-right text-xs text-muted-foreground">Пожелания</span>}
                         {equipmentList.length > 0 && (
                           <span className="text-xs bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full ml-2">
                             {equipmentList.reduce(
@@ -293,7 +307,14 @@ export default function EquipmentBlock({
                       </div>
                     </AccordionTrigger>
 
-                    <AccordionContent className="pt-2 pb-4 space-y-6">
+                    <AccordionContent className="pt-2 pb-4 space-y-4">
+                      <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label={`Разделы помещения ${currentRoom.room_name}`}>
+                        {([['main','Основное'],['storage','Хранение'],['items','Предметы']] as const).map(([tab,label])=><Button key={tab} type="button" aria-pressed={activeTab===tab} variant={activeTab===tab?'default':'ghost'} className="min-h-11 min-w-0 px-1.5 rounded-md text-sm whitespace-normal h-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" onClick={()=>setRoomTabs(old=>({...old,[currentRoom.room_id]:tab}))}>{label}</Button>)}
+                      </div>
+                      <RoomDetailsFields name={activeRoom?.name ?? currentRoom.room_name} id={`details-${roomField.id}`} details={currentRoom.details} legacyArea={activeRoom?.area} tab={activeTab}
+                        onChange={next=>form.setValue(`rooms.${index}.details`,next,{shouldDirty:true,shouldValidate:true})}/>
+                      {activeTab === "items" && <>
+                      <h3 className="border-t border-border pt-4 text-sm font-medium">Мебель и оборудование</h3>
                       {/* ОТОБРАЖЕНИЕ СГРУППИРОВАННЫХ ПРЕДМЕТОВ */}
                       {groupedEquipment.size > 0 && (
                         <div className="space-y-5">
@@ -370,10 +391,17 @@ export default function EquipmentBlock({
 
                       {!activeRoom ? (
                         <div className="space-y-2 rounded-md border p-3 text-sm">
-                          <p>
-                            Эти предметы сохранены, но их помещение необходимо
-                            уточнить.
-                          </p>
+                          <p>Данные прежнего помещения сохранены. Предметы можно перенести, пожелания остаются в этой группе, пока вы явно не удалите их.</p>
+                          {hasRoomDetails(currentRoom.details) && <Button type="button" variant="outline" className="min-h-11 w-full whitespace-normal h-auto" onClick={()=>{
+                            if (!window.confirm("Удалить пожелания к этому прежнему помещению?")) return;
+                            const values = form.getValues();
+                            replaceRooms(values.rooms.flatMap(room => {
+                              if (room.room_id !== currentRoom.room_id) return [room];
+                              if (!room.equipment.length) return [];
+                              const next = {...room}; delete next.details; return [next];
+                            }));
+                          }}>Удалить пожелания к прежнему помещению</Button>}
+                          {equipmentList.length > 0 && <>
                           <Label htmlFor={`reassign-${roomField.id}`}>
                             Перенести все предметы
                           </Label>
@@ -395,6 +423,7 @@ export default function EquipmentBlock({
                               </option>
                             ))}
                           </select>
+                          </>}
                         </div>
                       ) : (
                         <div className="space-y-3">
@@ -437,6 +466,7 @@ export default function EquipmentBlock({
                           </Button>
                         </div>
                       )}
+                      </>}
                     </AccordionContent>
                   </AccordionItem>
                 );

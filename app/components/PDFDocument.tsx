@@ -1,4 +1,5 @@
 import React from "react";
+import { roomDetailSummary } from "@/lib/room-details";
 import { finishSummary } from "@/lib/finish-options";
 import { planningSummary } from "@/lib/planning-options";
 import type { InteriorFormValues } from "@/lib/brief-interior";
@@ -704,6 +705,9 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
                   </Text>
                 </View>
 
+                {roomDetailSummary(room.details, premisesData?.rooms.find(item=>item.roomId===room.room_id)?.area).map(row=>(
+                  <Field key={row.label} label={row.label} value={row.value}/>
+                ))}
                 {room.equipment?.length ? (
                   <View style={S.table}>
                     {/* Шапка таблицы */}
@@ -741,7 +745,7 @@ const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
                     ))}
                   </View>
                 ) : (
-                  <Text style={S.emptyValue}>Наполнение не указано</Text>
+                  <Text style={S.emptyValue}>Мебель и оборудование не указаны</Text>
                 )}
               </View>
             ))}

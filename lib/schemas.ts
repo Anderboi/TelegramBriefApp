@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { roomAreaError } from "./room-details.ts";
 import { finishPriorityKeys } from "./finish-options.ts";
 import { changeDecisions, partitionStates, occupancyStates } from "./planning-options.ts";
 
@@ -56,6 +57,20 @@ export const PremisesSchema = z.object({
 
 export type PremisesFormValues = z.infer<typeof PremisesSchema>;
 
+// Raw drafts preserve unfinished area text; confirmed data validates it.
+export const RoomDetailsDraftSchema = z.object({
+  area: z.string().optional(),
+  areaRange: z.object({ min: z.string(), max: z.string() }).strict().optional(),
+  scenarios: z.array(z.string()).optional(),
+  storage: z.array(z.string()).optional(),
+  notes: z.string().optional(),
+  existing: z.string().optional(),
+}).strict();
+const RoomDetailsSchema = RoomDetailsDraftSchema.superRefine((value, ctx) => {
+  const message = roomAreaError(value);
+  if (message) ctx.addIssue({code: "custom", path: [value.areaRange !== undefined ? "areaRange" : "area"], message});
+});
+
 // Схема для блока наполнения помещений
 export const EquipmentBlockSchema = z.object({
   rooms: z.array(
@@ -63,6 +78,7 @@ export const EquipmentBlockSchema = z.object({
       room_id: z.string(),
       room_name: z.string(),
       equipment: z.array(EquipmentSchema),
+      details: RoomDetailsSchema.optional(),
     }),
   ),
 });
