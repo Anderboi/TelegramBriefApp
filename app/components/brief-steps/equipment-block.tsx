@@ -12,6 +12,7 @@ import { Settings2, Trash2, Plus, Minus } from "lucide-react";
 import RoomDetailsFields, { type RoomDetailTab } from "@/components/room-details-fields";
 import { hasRoomDetails, roomAreaError } from "@/lib/room-details";
 import RoomEquipmentSuggestions from "@/components/room-equipment-suggestions";
+import RoomRecommendations from "@/components/room-recommendations";
 import { hasEquipmentSuggestion } from "@/lib/room-equipment-suggestions";
 
 import { Form } from "@/components/ui/form";
@@ -53,7 +54,7 @@ export default function EquipmentBlock({
   onNext,
   onBack,
 }: EquipmentBlockProps) {
-  const { equipmentData, setEquipmentData, premisesData } = useBriefStore();
+  const { equipmentData, setEquipmentData, premisesData, residentsData, drafts } = useBriefStore();
 
   const defaultValues = useMemo(
     () => syncEquipmentRooms(equipmentData, premisesData?.rooms ?? []),
@@ -417,6 +418,7 @@ export default function EquipmentBlock({
                         </div>
                       )}
                       </>}
+                      {activeRoom && <RoomRecommendations name={activeRoom.name} details={currentRoom.details} equipment={equipmentList} residents={drafts.residentsData ?? residentsData} roomNames={premisesData?.rooms.map(room=>room.name)}/>}
                     </AccordionContent>
                   </AccordionItem>
                 );
