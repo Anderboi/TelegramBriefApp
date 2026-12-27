@@ -3,7 +3,8 @@ import { hasRoomDetails, roomDetailSummary, type RoomDetails } from './room-deta
 import { engineeringSystemKeys, type EngineeringCategory, type EngineeringNeeds } from './engineering-options.ts';
 
 export const REVIEW_SECTIONS = ['Объект', 'Образ жизни', 'Помещения', 'Образ интерьера', 'Планировка и демонтаж', 'Отделка', 'Наполнение', 'Инженерия'] as const;
-export type ReviewRow = { label: string; value: string };
+export type ReviewDetail = { label: string; value: string; kind?: 'url' };
+export type ReviewRow = { label: string; value: string; equipmentDetails?: ReviewDetail[] };
 export type ReviewGroup = { id: string; title?: string; rows: ReviewRow[] };
 export type ReviewIssue = { id: string; step: number; title: string; detail?: string };
 export type ReviewSection = { step: number; title: string; groups: ReviewGroup[]; emptyTopics: ContentTopic[]; answered: number; total: number; clarify: number };
@@ -29,8 +30,16 @@ const finishLabels = { floor: 'Пол', walls: 'Стены', ceiling: 'Пото�
 const row = (label: string, value: string): ReviewRow => ({ label, value });
 const group = (id: string, title: string | undefined, rows: readonly ReviewRow[]): ReviewGroup => ({ id, title, rows: [...rows] });
 function equipmentRow(item: Equipment): ReviewRow {
-  const parts = [text(item.category), typeof item.quantity === 'number' && Number.isFinite(item.quantity) && item.quantity > 0 ? `${format(item.quantity)} шт.` : '', text(item.manufacturer), typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0 ? `${format(item.price)} ₽` : '', text(item.url), text(item.description)].filter(Boolean);
-  return row(text(item.name) || 'Предмет без названия', parts.join(' · ') || 'Подробности не указаны');
+  const details: ReviewDetail[] = [
+    { label: 'Категория', value: text(item.category) },
+    { label: 'Количество', value: typeof item.quantity === 'number' && Number.isFinite(item.quantity) && item.quantity > 0 ? `${format(item.quantity)} шт.` : '' },
+    { label: 'Производитель', value: text(item.manufacturer) },
+    { label: 'Стоимость', value: typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0 ? `${format(item.price)} ₽` : '' },
+    { label: 'Ссылка', value: text(item.url), kind: 'url' },
+    { label: 'Описание', value: text(item.description) },
+  ];
+  const equipmentDetails = details.filter(detail => Boolean(detail.value));
+  return { ...row(text(item.name) || 'Предмет без названия', equipmentDetails.map(detail => detail.value).join(' · ') || 'Подробности не указаны'), equipmentDetails };
 }
 
 /** Read-only confirmed snapshot; navigation/storage guards remain the caller's responsibility. */

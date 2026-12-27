@@ -1,833 +1,178 @@
-import React from "react";
-import { engineeringNeedsSummary } from "@/lib/engineering-options";
-import { roomDetailSummary } from "@/lib/room-details";
-import { finishSummary } from "@/lib/finish-options";
-import { planningSummary } from "@/lib/planning-options";
-import type { InteriorFormValues } from "@/lib/brief-interior";
-import { interiorSummary } from "@/lib/interior-options";
-import { objectSummary } from "@/lib/brief-object";
-import { residentsSummary } from "@/lib/brief-lifestyle";
-import { formatRoomReference, roomLabel } from "@/lib/room-links";
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-  Font,
-} from "@react-pdf/renderer";
-import {
-  CommonFormValues,
-  ResidentsFormValues,
-  PremisesFormValues,
-  ConstructionFormValues,
-  DemolitionType,
-  EquipmentBlockFormValues,
-  EngineeringSystemsType,
-} from "@/lib/schemas";
+import { Document, Page, Text, View, StyleSheet, Font, Link } from '@react-pdf/renderer';
+import type { ConfirmedBriefState } from '@/lib/brief-review-data';
+import { confirmedBriefReview } from '@/lib/brief-review-data';
+import { buildPdfContent, PDF_CONTENT_REVISION, withExportPrivacy, type PdfMode } from '@/lib/brief-pdf-content';
+import { confirmedPdfAdvice } from '@/lib/brief-pdf-advice';
+import { REVIEW_SECTIONS, type ReviewRow, type ReviewDetail, type ReviewSection } from '@/lib/brief-review';
+import { compactPdfField, printableText, unansweredPdfRows, webLink } from '@/lib/brief-pdf-layout';
+import { objectSummary } from '@/lib/brief-object';
 
-// ─── Шрифты ──────────────────────────────────────────────────────────────────
-// Локальные шрифты из public/fonts: CDN недоступен офлайн, а PDF должен
-// собираться без сети. Файлы попадают в precache Service Worker'а.
-Font.register({
-  family: "Roboto",
-  fonts: [
-    {
-      src: "/fonts/roboto-regular.ttf",
-    },
-    {
-      src: "/fonts/roboto-bold.ttf",
-      fontWeight: "bold",
-    },
-    {
-      src: "/fonts/roboto-black.ttf",
-      fontWeight: "ultrabold",
-    },
-  ],
-});
-
-// ─── Дизайн-токены ───────────────────────────────────────────────────────────
-const T = {
-  // Цвета
-  black: "#0f172a",
-  gray700: "#334155",
-  gray500: "#64748b",
-  gray300: "#cbd5e1",
-  gray100: "#f1f5f9",
-  accent: "#3d6763", // синий — акцент для номеров разделов
-  accentLight: "#e6f2f1",
-
-  // Типографика
-  xs: 8,
-  sm: 9,
-  base: 10,
-  md: 11,
-  lg: 13,
-  xl: 18,
-  xxl: 26,
-
-  // Отступы
-  page: 40,
-  section: 20,
-  gap: 8,
-} as const;
-
-// ─── Стили ───────────────────────────────────────────────────────────────────
+// The existing bundled static fonts are retained for offline rendering.
+// Onest requires licensed local static files and a separate font/precache verification.
+Font.register({ family: 'Roboto', fonts: [
+  { src: '/fonts/roboto-regular.ttf' },
+  { src: '/fonts/roboto-bold.ttf', fontWeight: 'bold' },
+] });
+const T = { black: '#22261F', muted: '#646B5F', border: '#C5CABE', surface: '#F7F8F3', page: 16 * 72 / 25.4 } as const;
 const S = StyleSheet.create({
-  // Страница
-  page: {
-    paddingTop: T.page,
-    paddingBottom: 60, // место для футера
-    paddingLeft: T.page,
-    paddingRight: T.page,
-    fontFamily: "Roboto",
-    fontSize: T.base,
-    color: T.black,
-    backgroundColor: "#ffffff",
-  },
-
-  // Шапка документа
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 28,
-    paddingBottom: 12,
-    borderBottom: `1.5 solid ${T.black}`,
-  },
-  headerTitle: {
-    fontSize: T.xxl,
-    fontWeight: "bold",
-    color: T.black,
-    letterSpacing: 0.5,
-  },
-  headerMeta: {
-    fontSize: T.sm,
-    color: T.gray500,
-    textAlign: "right",
-  },
-
-  // Раздел
-  section: {
-    marginBottom: T.section,
-    paddingBottom: T.section,
-    borderBottom: `0.5 solid ${T.gray300}`,
-  },
-  sectionLast: {
-    marginBottom: 0,
-    paddingBottom: 0,
-  },
-  sectionRow: {
-    flexDirection: "row",
-    gap: 24,
-  },
-
-  // Лейбл раздела (левая колонка)
-  sectionLabel: {
-    width: 120,
-    flexShrink: 0,
-    paddingTop: 2,
-    // relative: true,
-  },
-  sectionNumber: {
-    fontSize: T.xl,
-    fontWeight: "black",
-    color: T.accent,
-    opacity: 0.5,
-    letterSpacing: 0.6,
-    marginBottom: 0,
-    // position:'absolute',
-    // top:-20,
-  },
-  sectionTitle: {
-    fontSize: T.md,
-    fontWeight: "bold",
-    color: T.black,
-    lineHeight: 1.4,
-  },
-
-  // Контент раздела (правая колонка)
-  sectionContent: {
-    flex: 1,
-  },
-
-  // Поле данных
-  field: {
-    marginBottom: T.gap,
-  },
-  fieldLabel: {
-    fontSize: T.xs,
-    color: T.gray500,
-    marginBottom: 2,
-    letterSpacing: 0.3,
-  },
-  fieldValue: {
-    fontSize: T.base,
-    color: T.black,
-    lineHeight: 1.5,
-  },
-
-  // Таблица
-  table: {
-    marginTop: 4,
-  },
-  tableHeader: {
-    flexDirection: "row",
-    paddingBottom: 4,
-    marginBottom: 2,
-    borderBottom: `0.5 solid ${T.black}`,
-  },
-  tableHeaderCell: {
-    fontSize: T.sm,
-    fontWeight: "bold",
-    color: T.gray700,
-  },
-  tableRow: {
-    flexDirection: "row",
-    paddingVertical: 4,
-    borderBottom: `0.5 solid ${T.gray300}`,
-  },
-  tableCell: {
-    fontSize: T.sm,
-    color: T.black,
-    flex: 1,
-  },
-  tableCellMuted: {
-    fontSize: T.sm,
-    color: T.gray500,
-    flex: 1,
-  },
-
-  // Пункт списка
-  listItem: {
-    flexDirection: "row",
-    marginBottom: 4,
-    gap: 6,
-  },
-  listBullet: {
-    fontSize: T.base,
-    color: T.accent,
-    width: 10,
-  },
-  listText: {
-    fontSize: T.base,
-    flex: 1,
-    lineHeight: 1.5,
-  },
-
-  // Группа материала (монтаж)
-  materialGroup: {
-    marginBottom: 10,
-  },
-  materialGroupTitle: {
-    fontSize: T.sm,
-    color: T.gray500,
-    marginBottom: 4,
-    letterSpacing: 0.3,
-  },
-  materialItem: {
-    flexDirection: "row",
-    paddingVertical: 3,
-    borderBottom: `0.5 solid ${T.gray100}`,
-    gap: 12,
-  },
-  materialType: {
-    width: "45%",
-    fontSize: T.base,
-    color: T.black,
-  },
-  materialRooms: {
-    flex: 1,
-    fontSize: T.base,
-    color: T.gray500,
-  },
-
-  // Блок подписей
-  signatures: {
-    marginTop: 40,
-    paddingTop: 16,
-    borderTop: `0.5 solid ${T.black}`,
-  },
-  signaturesTitle: {
-    fontSize: T.md,
-    fontWeight: "bold",
-    marginBottom: 20,
-    color: T.black,
-  },
-  signaturesRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 40,
-  },
-  signatureBlock: {
-    flex: 1,
-  },
-  signatureLabel: {
-    fontSize: T.xs,
-    color: T.gray500,
-    marginBottom: 8,
-    letterSpacing: 0.3,
-  },
-  signatureLine: {
-    borderBottom: `0.5 solid ${T.black}`,
-    height: 28,
-    marginBottom: 6,
-  },
-  signatureName: {
-    fontSize: T.xs,
-    color: T.gray500,
-    textAlign: "center",
-  },
-
-  // Пустое значение
-  emptyValue: {
-    fontSize: T.base,
-    color: T.gray300,
-    // fontStyle: "italic",
-  },
+  page: { paddingTop: 62, paddingBottom: 60, paddingLeft: T.page, paddingRight: T.page, fontFamily: 'Roboto', fontSize: 10.5, lineHeight: 1.4, color: T.black, backgroundColor: '#FFFFFF' },
+  runningHeader: { position: 'absolute', top: 25, left: T.page, right: T.page, flexDirection: 'row', justifyContent: 'space-between', borderBottom: `0.5 solid ${T.border}`, paddingBottom: 7, fontSize: 8, color: T.muted },
+  title: { fontSize: 18, fontWeight: 'bold', lineHeight: 1.3, marginBottom: 7 },
+  meta: { fontSize: 9, color: T.muted, marginBottom: 10 },
+  intro: { fontSize: 9, color: T.muted, lineHeight: 1.4, marginBottom: 15 },
+  section: { marginBottom: 17 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 9, borderTop: `0.75 solid ${T.black}`, paddingTop: 8, marginBottom: 9 },
+  sectionNumber: { fontSize: 10, fontWeight: 'bold', color: T.muted, width: 21, flexShrink: 0 },
+  sectionTitle: { flex: 1, fontSize: 12, fontWeight: 'bold', lineHeight: 1.35 },
+  group: { marginBottom: 9 },
+  groupTitle: { fontSize: 11, fontWeight: 'bold', lineHeight: 1.35, backgroundColor: T.surface, paddingHorizontal: 7, paddingVertical: 5, marginBottom: 4 },
+  compactField: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 4, borderBottom: `0.5 solid ${T.border}` },
+  compactLabel: { width: '34%', flexShrink: 0, fontSize: 9.5, color: T.muted, lineHeight: 1.4 },
+  compactValue: { flex: 1, minWidth: 0, fontSize: 10.5, lineHeight: 1.4 },
+  field: { paddingTop: 6, paddingBottom: 6, borderBottom: `0.5 solid ${T.border}` },
+  label: { fontSize: 9.5, color: T.muted, marginBottom: 3, lineHeight: 1.4 },
+  value: { fontSize: 10.5, lineHeight: 1.4 },
+  equipment: { marginTop: 7, marginBottom: 6, paddingLeft: 9, borderLeft: `0.75 solid ${T.border}` },
+  itemTitle: { fontSize: 11, fontWeight: 'bold', lineHeight: 1.35, marginBottom: 3 },
+  detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 2 },
+  detailField: { paddingVertical: 4 },
+  link: { color: T.black, textDecoration: 'underline' },
+  empty: { fontSize: 10, color: T.muted, lineHeight: 1.4, paddingVertical: 5 },
+  appendixHeading: { fontSize: 12, fontWeight: 'bold', borderTop: `0.75 solid ${T.black}`, paddingTop: 8, marginTop: 13, marginBottom: 6 },
+  appendixGroup: { marginBottom: 8 },
+  adviceTitle: { fontSize: 11, fontWeight: 'bold', lineHeight: 1.35, marginBottom: 3 },
+  scope: { fontSize: 9, color: T.muted, marginBottom: 4, lineHeight: 1.4 },
+  advice: { marginBottom: 9, paddingBottom: 7, borderBottom: `0.5 solid ${T.border}` },
+  footer: { position: 'absolute', bottom: 27, left: T.page, right: T.page, color: T.muted, borderTop: `0.5 solid ${T.border}`, paddingTop: 7, flexDirection: 'row', justifyContent: 'space-between', fontSize: 8 },
+  signatures: { marginTop: 18, paddingTop: 10, borderTop: `0.75 solid ${T.black}` },
+  signatureTitle: { fontSize: 11, fontWeight: 'bold', marginBottom: 12 },
+  signatureRow: { flexDirection: 'row', gap: 28 },
+  signature: { flex: 1 },
+  signatureLine: { height: 26, borderBottom: `0.5 solid ${T.black}`, marginBottom: 5 },
 });
 
-// ─── Типы ────────────────────────────────────────────────────────────────────
+type OptionalAnswers = { [K in Exclude<keyof ConfirmedBriefState, 'commonData'>]?: NonNullable<ConfirmedBriefState[K]> };
+export type BriefPDFDocumentProps = OptionalAnswers & { commonData: NonNullable<ConfirmedBriefState['commonData']>; generatedAt?: Date; mode?: PdfMode; hidePersonal?: boolean };
 
-interface EngineeringItem {
-  system?: string;
-  rooms?: string[];
+function BodyValue({ value, url = false, compact = false }: { value: string; url?: boolean; compact?: boolean }) {
+  const href = url ? webLink(value) : undefined;
+  const display = printableText(value);
+  return <Text style={compact ? S.compactValue : S.value} orphans={2} widows={2}>{href ? <Link src={href} style={S.link}>{display}</Link> : display}</Text>;
 }
 
-interface BriefPDFDocumentProps {
-  commonData: CommonFormValues;
-  residentsData?: ResidentsFormValues;
-  premisesData?: PremisesFormValues;
-  constructionData?: ConstructionFormValues;
-  demolitionData?: DemolitionType;
-  interiorData?: InteriorFormValues;
-  equipmentData?: EquipmentBlockFormValues;
-  engineeringData?: EngineeringSystemsType;
-  generatedAt?: Date; // стабильная дата — не генерируем при каждом рендере
+function Detail({ detail }: { detail: ReviewDetail }) {
+  const compact = detail.kind !== 'url' && detail.label !== 'Описание' && compactPdfField(detail);
+  return compact ? <View style={S.detailRow} wrap={false}>
+    <Text style={S.compactLabel}>{printableText(detail.label)}</Text><BodyValue value={detail.value} compact/>
+  </View> : <View style={S.detailField}>
+    <Text style={S.label} minPresenceAhead={30}>{printableText(detail.label)}</Text>
+    <BodyValue value={detail.value} url={detail.kind === 'url'}/>
+  </View>;
 }
 
-// ─── Атомарные компоненты ─────────────────────────────────────────────────────
-
-// Поле данных
-const Field = ({
-  label,
-  value,
-  style,
-}: {
-  label: string;
-  value?: string | null;
-  style?: object;
-}) => (
-  <View style={style ? { ...S.field, ...style } : S.field}>
-    <Text style={S.fieldLabel}>{label.toUpperCase()}</Text>
-    {value ? (
-      <Text style={S.fieldValue}>{value}</Text>
-    ) : (
-      <Text style={S.emptyValue}>—</Text>
-    )}
-  </View>
-);
-
-// Заголовок раздела (лейбл в левой колонке)
-const SectionLabel = ({ number, title }: { number: string; title: string }) => (
-  <View style={S.sectionLabel}>
-    <Text style={S.sectionNumber}>{number}</Text>
-    <Text style={S.sectionTitle}>{title}</Text>
-  </View>
-);
-
-// Строка группы материала (монтаж)
-const MaterialRow = ({
-  type,
-  material,
-  rooms,
-}: {
-  type: string;
-  material?: string;
-  rooms: string;
-}) => (
-  <View style={S.materialItem}>
-    <Text style={S.materialType}>
-      {material ? `${type} — ${material}` : type}
-    </Text>
-    <Text style={S.materialRooms}>{rooms || "—"}</Text>
-  </View>
-);
-
-// Инженерная категория
-const EngineeringCategory = ({
-  title,
-  items,
-  premisesData,
-}: {
-  title: string;
-  items?: EngineeringItem[];
-  premisesData?: PremisesFormValues;
-}) => (
-  <View style={S.materialGroup}>
-    <Text style={S.materialGroupTitle}>{title.toUpperCase()}</Text>
-    {!items?.length ? (
-      <Text style={S.emptyValue}>Не требуется / не указано</Text>
-    ) : (
-      items.map((item, idx) => (
-        <View key={idx} style={S.materialItem}>
-          <Text style={S.materialType}>{item.system ?? "—"}</Text>
-          <Text style={S.materialRooms}>
-            {getRoomNamesByIds(item.rooms ?? [], premisesData)}
-          </Text>
-        </View>
-      ))
-    )}
-  </View>
-);
-
-// Футер страницы
-const PageFooter = ({ clientName }: { clientName: string }) => (
-  <>
-    <Text
-      style={{
-        position: "absolute",
-        fontSize: T.xs,
-        bottom: 28,
-        left: T.page,
-        right: T.page,
-        textAlign: "left",
-        color: T.gray500,
-        borderTop: `0.5 solid ${T.gray300}`,
-        paddingTop: 8,
-      }}
-      render={({ pageNumber, totalPages }) =>
-        `Техническое задание${clientName ? " · " + clientName : ""} · стр. ${pageNumber} из ${totalPages}`
-      }
-      fixed
-    />
-    <Text
-      style={{
-        position: "absolute",
-        fontSize: T.xs,
-        bottom: 28,
-        left: T.page,
-        right: T.page,
-        textAlign: "right",
-        color: T.gray500,
-        paddingTop: 8,
-      }}
-      render={() => "Заказчик _____________ / Исполнитель _____________"}
-      fixed
-    />
-  </>
-);
-
-// Шапка страницы (повторяется на каждой странице начиная со 2й)
-const PageHeader = ({
-  title,
-  clientName,
-}: {
-  title: string;
-  clientName: string;
-}) => (
-  <View
-    style={{
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-end",
-      marginBottom: 20,
-      paddingBottom: 10,
-      borderBottom: `0.5 solid ${T.gray300}`,
-    }}
-  >
-    <Text style={{ fontSize: T.base, fontWeight: "bold", color: T.black }}>
-      {title}
-    </Text>
-    <Text style={{ fontSize: T.xs, color: T.gray500 }}>{clientName}</Text>
-  </View>
-);
-
-// ─── Хелпер ──────────────────────────────────────────────────────────────────
-
-function getRoomNamesByIds(
-  roomIds: string[],
-  premisesData?: PremisesFormValues,
-): string {
-  if (!roomIds.length) return "Помещения не указаны";
-  return roomIds.map((ref) => formatRoomReference(ref, premisesData?.rooms ?? [])).join(", ");
+function Field({ row }: { row: ReviewRow }) {
+  if (row.equipmentDetails) return <View style={S.equipment}>
+    <Text style={S.itemTitle} minPresenceAhead={30} orphans={2} widows={2}>{printableText(row.label)}</Text>
+    {row.equipmentDetails.length ? row.equipmentDetails.map((detail, i) => <Detail key={i} detail={detail}/>) : <Text style={S.empty}>{printableText(row.value)}</Text>}
+  </View>;
+  if (compactPdfField(row)) return <View style={S.compactField} wrap={false}>
+    <Text style={S.compactLabel}>{printableText(row.label)}</Text><BodyValue value={row.value} compact/>
+  </View>;
+  // Long answers can flow over pages. Only the label is kept with the beginning.
+  return <View style={S.field}>
+    <Text style={S.label} minPresenceAhead={30} orphans={2} widows={2}>{printableText(row.label)}</Text>
+    <BodyValue value={row.value}/>
+  </View>;
+}
+function Fields({ rows, empty }: { rows: readonly ReviewRow[]; empty: string }) {
+  return rows.length ? <>{rows.map((row, i) => <Field key={i} row={row}/>)}</> : <Text style={S.empty}>{empty}</Text>;
+}
+function Section({ section }: { section: ReviewSection }) {
+  return <View style={S.section}>
+    <View style={S.sectionHeader} wrap={false} minPresenceAhead={48}>
+      <Text style={S.sectionNumber}>{String(section.step).padStart(2, '0')}</Text>
+      <Text style={S.sectionTitle}>{section.title}</Text>
+    </View>
+    {section.groups.length ? section.groups.map(group => <View key={group.id} style={S.group}>
+      {group.title && <Text style={S.groupTitle} minPresenceAhead={40} orphans={2} widows={2}>{printableText(group.title)}</Text>}
+      <Fields rows={group.rows} empty="Пожелания пока не указаны"/>
+    </View>) : <Text style={S.empty}>Ответы пока не указаны</Text>}
+  </View>;
+}
+function RunningHeader({ label }: { label: string }) {
+  return <View fixed style={S.runningHeader}><Text>21·11 / Brief</Text><Text>{label}</Text></View>;
+}
+function Footer() {
+  return <View fixed style={S.footer}>
+    <Text>Техническое задание · ред. {PDF_CONTENT_REVISION}</Text>
+    <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}/>
+  </View>;
 }
 
-// ─── Документ ────────────────────────────────────────────────────────────────
-
-const BriefPDFDocument: React.FC<BriefPDFDocumentProps> = ({
-  commonData,
-  residentsData,
-  premisesData,
-  constructionData,
-  interiorData,
-  demolitionData,
-  equipmentData,
-  engineeringData,
-  generatedAt,
-}) => {
-  const dateStr = (generatedAt ?? new Date()).toLocaleDateString("ru-RU", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-
-  const { rows, name: clientFullName, contract } = objectSummary(commonData);
-
-  return (
-    <Document
-      title={clientFullName ? `Техническое задание — ${clientFullName}` : "Техническое задание"}
-      author="21·11"
-      subject="Техническое задание на дизайн-проект"
-    >
-      {/* ══════════════════════════════════════════════════════
-          СТРАНИЦА 1: Клиент, объект, проживающие, демонтаж
-      ══════════════════════════════════════════════════════ */}
-      <Page size="A4" style={S.page}>
-        {/* Шапка */}
-        <View style={S.header}>
-          <Text style={S.headerTitle}>Техническое задание</Text>
-          <View>
-            <Text style={S.headerMeta}>{dateStr}</Text>
-            {contract && (
-              <Text style={S.headerMeta}>
-                Приложение к договору № {contract}
-              </Text>
-            )}
-          </View>
+export default function BriefPDFDocument({ commonData, residentsData, premisesData, interiorData, demolitionData, constructionData, equipmentData, engineeringData, generatedAt, mode = 'brief', hidePersonal = false }: BriefPDFDocumentProps) {
+  const state: ConfirmedBriefState = {
+    commonData: withExportPrivacy(commonData, hidePersonal),
+    residentsData: residentsData ?? null, premisesData: premisesData ?? null, interiorData: interiorData ?? null,
+    demolitionData: demolitionData ?? null, constructionData: constructionData ?? null, equipmentData: equipmentData ?? null, engineeringData: engineeringData ?? null,
+  };
+  const content = buildPdfContent(confirmedBriefReview(state), mode, mode === 'extended' ? confirmedPdfAdvice(state) : []);
+  const { name, contract } = objectSummary(withExportPrivacy(commonData, hidePersonal));
+  const date = (generatedAt ?? new Date()).toLocaleDateString('ru-RU');
+  const title = 'Техническое задание';
+  const subtitle = mode === 'extended' ? 'С рекомендациями' : 'Основной документ';
+  const missing = content.sections.filter(section => section.emptyTopics.length > 0);
+  return <Document title={title} author="21·11" subject="Техническое задание на дизайн-проект">
+    {/* One continuous flow for confirmed answers; no artificial page groups. */}
+    <Page size="A4" style={S.page} wrap>
+      <RunningHeader label="Техническое задание"/>
+      <Text style={S.title} minPresenceAhead={50}>{title}</Text>
+      <Text style={S.meta}>{date} · Редакция {PDF_CONTENT_REVISION} · {subtitle}</Text>
+      {contract && <Text style={S.meta}>{printableText(`Договор № ${contract}`)}</Text>}
+      <Text style={S.intro}>Документ для обсуждения и согласования. Пожелания заказчика не являются проверенными проектными решениями.</Text>
+      {content.sections.map(section => <Section key={section.step} section={section}/>)}
+      <Footer/>
+    </Page>
+    <Page size="A4" style={S.page} wrap>
+      <RunningHeader label="Открытые вопросы"/>
+      <Text style={S.title} minPresenceAhead={50}>Открытые вопросы</Text>
+      <Text style={S.intro}>Отдельно от сформулированных пожеланий. Неуказанный ответ не означает, что потребность отсутствует.</Text>
+      <Text style={S.appendixHeading} minPresenceAhead={40}>Решения к обсуждению</Text>
+      <Fields rows={content.questions} empty="Явных открытых решений не отмечено."/>
+      <Text style={S.appendixHeading} minPresenceAhead={40}>Привязки к помещениям</Text>
+      <Fields rows={content.links} empty="Не обнаружено незаданных или неразрешённых привязок."/>
+      <Text style={S.appendixHeading} minPresenceAhead={40}>Темы без ответа</Text>
+      <Text style={S.intro}>Необязательные темы; их можно уточнить при необходимости.</Text>
+      {missing.length ? missing.map(section => <View key={section.step} style={S.appendixGroup}>
+        <Text style={S.groupTitle} minPresenceAhead={36}>{String(section.step).padStart(2, '0')} · {section.title}</Text>
+        {unansweredPdfRows(section).map((row,i) => <Field key={i} row={row}/>)}
+      </View>) : <Text style={S.empty}>Во всех учитываемых темах есть ответ или отмечено уточнение.</Text>}
+      {name && <Text style={S.meta}>{printableText(`Заказчик: ${name}`)}</Text>}
+      <View style={S.signatures} wrap={false}>
+        <Text style={S.signatureTitle}>Для согласования технического задания</Text>
+        <View style={S.signatureRow}>
+          <View style={S.signature}><Text style={S.label}>Заказчик</Text><View style={S.signatureLine}/></View>
+          <View style={S.signature}><Text style={S.label}>Исполнитель (дизайнер)</Text><View style={S.signatureLine}/></View>
         </View>
-
-        <View style={S.section}>
-          <View style={S.sectionRow}>
-            <SectionLabel number="01" title="Объект" />
-            <View style={S.sectionContent}>
-              {rows.map(({ label, value }) => (
-                <Field key={label} label={label} value={value} />
-              ))}
-            </View>
-          </View>
-        </View>
-
-        {/* Раздел 2: Образ жизни */}
-        {residentsData && (
-          <View style={S.section}>
-            <View style={S.sectionRow}>
-              <SectionLabel number="02" title="Образ жизни" />
-              <View style={S.sectionContent}>
-                {residentsSummary(residentsData).map((row, index) => (
-                  <Field key={index} label={row.label} value={row.value} />
-                ))}
-              </View>
-            </View>
-          </View>
-        )}
-
-        <PageFooter clientName={clientFullName} />
-      </Page>
-
-      {/* ══════════════════════════════════════════════════════
-          СТРАНИЦА 2: Состав помещений и монтаж
-      ══════════════════════════════════════════════════════ */}
-      {(premisesData || interiorData || demolitionData || constructionData) && (
-        <Page size="A4" style={S.page}>
-          <PageHeader title="Техническое задание" clientName={clientFullName} />
-
-          {/* Раздел 4: Помещения */}
-          {premisesData && (
-            <View style={S.section}>
-              <View style={S.sectionRow}>
-                <SectionLabel number="03" title={"Состав\nпомещений"} />
-                <View style={S.sectionContent}>
-                  <View style={S.table}>
-                    <View style={S.tableHeader}>
-                      <Text style={[S.tableHeaderCell, { width: 24 }]}>№</Text>
-                      <Text style={S.tableHeaderCell}>Помещение</Text>
-                    </View>
-                    {premisesData.rooms.map((room, idx) => (
-                      <View key={idx} style={S.tableRow}>
-                        <Text
-                          style={[S.tableCell, { width: 24, color: T.gray500 }]}
-                        >
-                          {room.order}
-                        </Text>
-                        <Text style={S.tableCell}>{room.name}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            </View>
-          )}
-
-          {/* Раздел 4: Образ интерьера */}
-          {interiorData && (
-            <View style={S.section}>
-              <View style={S.sectionRow}>
-                <SectionLabel number="04" title={"Образ\nинтерьера"} />
-                <View style={S.sectionContent}>
-                  {interiorSummary(interiorData).length ? interiorSummary(interiorData).map(row => <Field key={row.label} label={row.label} value={row.value} />) : <Text style={S.emptyValue}>Пожелания пока не сформулированы</Text>}
-                </View>
-              </View>
-            </View>
-          )}
-
-        {/* Раздел 5а: Демонтаж */}
-        {demolitionData && (
-          <View style={S.section}>
-            <View style={S.sectionRow}>
-              <SectionLabel number="05" title={"Планировка\nи демонтаж"} />
-              <View style={S.sectionContent}>
-                {planningSummary(demolitionData).length ? planningSummary(demolitionData).map(row => (
-                  <Field key={row.label} label={row.label} value={row.value} />
-                )) : <Text style={S.emptyValue}>Пожелания пока не указаны</Text>}
-              </View>
-            </View>
-          </View>
-        )}
-
-          {/* Раздел 5б: Монтаж */}
-          {constructionData && (
-            <View style={S.section}>
-              <View style={S.sectionRow}>
-                <SectionLabel number="06" title="Отделка" />
-                <View style={S.sectionContent}>
-                  {finishSummary(constructionData.preferences).map(row => (
-                    <Field key={row.label} label={row.label} value={row.value} />
-                  ))}
-                  {!constructionData.floor.length && !constructionData.walls.length && !constructionData.ceiling.length && (
-                    <Text style={S.emptyValue}>Конкретные материалы пока не указаны</Text>
-                  )}
-                  {/* Шапка колонок */}
-                  <View style={{ flexDirection: "row", marginBottom: 6 }}>
-                    <Text style={[S.fieldLabel, { width: "45%" }]}>
-                      ТИП / МАТЕРИАЛ
-                    </Text>
-                    <Text style={[S.fieldLabel, { flex: 1 }]}>ПОМЕЩЕНИЯ</Text>
-                  </View>
-
-                  {/* Стены */}
-                  {constructionData.walls?.length > 0 && (
-                    <View style={S.materialGroup}>
-                      <Text style={S.materialGroupTitle}>СТЕНЫ</Text>
-                      {constructionData.walls.map((wall, idx) => (
-                        <MaterialRow
-                          key={idx}
-                          type={wall?.type ?? "—"}
-                          material={wall?.material}
-                          rooms={getRoomNamesByIds(
-                            wall?.rooms ?? [],
-                            premisesData,
-                          )}
-                        />
-                      ))}
-                    </View>
-                  )}
-
-                  {/* Потолок */}
-                  {constructionData.ceiling?.length > 0 && (
-                    <View style={S.materialGroup}>
-                      <Text style={S.materialGroupTitle}>ПОТОЛОК</Text>
-                      {constructionData.ceiling.map((item, idx) => (
-                        <MaterialRow
-                          key={idx}
-                          type={item?.type ?? "—"}
-                          material={item?.material}
-                          rooms={getRoomNamesByIds(
-                            item?.rooms ?? [],
-                            premisesData,
-                          )}
-                        />
-                      ))}
-                    </View>
-                  )}
-
-                  {/* Пол */}
-                  {constructionData.floor?.length > 0 && (
-                    <View style={S.materialGroup}>
-                      <Text style={S.materialGroupTitle}>
-                        НАПОЛЬНЫЕ ПОКРЫТИЯ
-                      </Text>
-                      {constructionData.floor.map((item, idx) => (
-                        <MaterialRow
-                          key={idx}
-                          type={item?.type ?? "—"}
-                          material={item?.material}
-                          rooms={getRoomNamesByIds(
-                            item?.rooms ?? [],
-                            premisesData,
-                          )}
-                        />
-                      ))}
-                    </View>
-                  )}
-                </View>
-              </View>
-            </View>
-          )}
-
-          <PageFooter clientName={clientFullName} />
-        </Page>
-      )}
-
-      {/* ══════════════════════════════════════════════════════
-          СТРАНИЦА 3: Наполнение помещений
-      ══════════════════════════════════════════════════════ */}
-      {equipmentData?.rooms && equipmentData?.rooms?.length > 0 && (
-        <Page size="A4" style={S.page}>
-          <PageHeader title="Техническое задание" clientName={clientFullName} />
-
-          <View style={S.section}>
-            <SectionLabel number="07" title={"Наполнение\nпомещений"} />
-          </View>
-
-          <View>
-            {equipmentData.rooms.map((room) => (
-              <View key={room.room_id} style={{ marginBottom: 16 }}>
-                {/* Заголовок комнаты */}
-                <View
-                  style={{
-                    backgroundColor: T.accentLight,
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                    marginBottom: 6,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: T.base,
-                      fontWeight: "bold",
-                      color: T.black,
-                    }}
-                  >
-                    {(() => {
-                      const activeRoom = premisesData?.rooms.find((item) => item.roomId === room.room_id);
-                      return activeRoom ? roomLabel(activeRoom) : `Требуется уточнить: ${room.room_name}`;
-                    })()}
-                  </Text>
-                </View>
-
-                {roomDetailSummary(room.details, premisesData?.rooms.find(item=>item.roomId===room.room_id)?.area).map(row=>(
-                  <Field key={row.label} label={row.label} value={row.value}/>
-                ))}
-                {room.equipment?.length ? (
-                  <View style={S.table}>
-                    {/* Шапка таблицы */}
-                    <View style={S.tableHeader}>
-                      <Text style={[S.tableHeaderCell, { flex: 3 }]}>
-                        Наименование
-                      </Text>
-                      <Text style={[S.tableHeaderCell, { flex: 1 }]}>
-                        Кол-во
-                      </Text>
-                      <Text style={[S.tableHeaderCell, { flex: 2 }]}>
-                        Производитель
-                      </Text>
-                      <Text style={[S.tableHeaderCell, { flex: 3 }]}>
-                        Описание
-                      </Text>
-                    </View>
-
-                    {room.equipment.map((item, itemIdx) => (
-                      //TODO: Сделать строку ссылкой на предмет
-                      <View key={itemIdx} style={S.tableRow} wrap={false}>
-                        <Text style={[S.tableCell, { flex: 3 }]}>
-                          {item.name}
-                        </Text>
-                        <Text style={[S.tableCell, { flex: 1 }]}>
-                          {item.quantity ?? 1} шт.
-                        </Text>
-                        <Text style={[S.tableCellMuted, { flex: 2 }]}>
-                          {item.manufacturer || "—"}
-                        </Text>
-                        <Text style={[S.tableCellMuted, { flex: 3 }]}>
-                          {item.description || "—"}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={S.emptyValue}>Мебель и оборудование не указаны</Text>
-                )}
-              </View>
-            ))}
-          </View>
-
-          <PageFooter clientName={clientFullName} />
-        </Page>
-      )}
-
-      {/* ══════════════════════════════════════════════════════
-          СТРАНИЦА 4: Инженерные системы + подписи
-      ══════════════════════════════════════════════════════ */}
-      {engineeringData && (
-        <Page size="A4" style={S.page}>
-          <PageHeader title="Техническое задание" clientName={clientFullName} />
-
-          <View style={S.section}>
-            <SectionLabel number="08" title={"Инженерные\nсистемы"} />
-          </View>
-          {engineeringNeedsSummary(engineeringData.needs).map(row=>(
-            <Field key={row.label} label={row.label} value={row.value}/>
-          ))}
-
-          {/* Шапка колонок */}
-          <View style={{ flexDirection: "row", marginBottom: 8 }}>
-            <Text style={[S.fieldLabel, { width: "45%" }]}>СИСТЕМА</Text>
-            <Text style={[S.fieldLabel, { flex: 1 }]}>ПОМЕЩЕНИЯ</Text>
-          </View>
-
-          <EngineeringCategory
-            premisesData={premisesData}
-            title="Отопление"
-            items={engineeringData.heatingSystem}
-          />
-          <EngineeringCategory
-            premisesData={premisesData}
-            title="Тёплый пол"
-            items={engineeringData.warmFloorRooms}
-          />
-          <EngineeringCategory
-            premisesData={premisesData}
-            title="Кондиционирование и вентиляция"
-            items={engineeringData.conditioningSystem}
-          />
-          <EngineeringCategory
-            premisesData={premisesData}
-            title="Водоочистка и водоснабжение"
-            items={engineeringData.purificationSystem}
-          />
-          <EngineeringCategory
-            premisesData={premisesData}
-            title="Электрооборудование и умный дом"
-            items={engineeringData.electricSystem}
-          />
-
-          {/* Блок подписей */}
-          <View style={S.signatures} wrap={false}>
-            <Text style={S.signaturesTitle}>
-              Техническое задание согласовано:
-            </Text>
-            <View style={S.signaturesRow}>
-              <View style={S.signatureBlock}>
-                <Text style={S.signatureLabel}>ЗАКАЗЧИК</Text>
-                <View style={S.signatureLine} />
-                <Text style={S.signatureName}>
-                  {clientFullName}
-                </Text>
-              </View>
-              <View style={S.signatureBlock}>
-                <Text style={S.signatureLabel}>ИСПОЛНИТЕЛЬ (ДИЗАЙНЕР)</Text>
-                <View style={S.signatureLine} />
-                <Text style={S.signatureName}>ФИО дизайнера</Text>
-              </View>
-            </View>
-          </View>
-
-          <PageFooter clientName={clientFullName} />
-        </Page>
-      )}
-    </Document>
-  );
-};
-
-export default BriefPDFDocument;
+      </View>
+      <Footer/>
+    </Page>
+    {mode === 'extended' && <Page size="A4" style={S.page} wrap>
+      <RunningHeader label="Рекомендации"/>
+      <Text style={S.title} minPresenceAhead={50}>Приложение · рекомендации</Text>
+      <Text style={S.intro}>Подсказки на основе подтверждённых ответов. Это вопросы и ориентиры для обсуждения, а не требования заказчика, назначенные системы или техническое заключение.</Text>
+      {REVIEW_SECTIONS.map((section, index) => {
+        const tips = content.advice.filter(tip => tip.step === index + 1);
+        return tips.length ? <View key={section} style={S.appendixGroup}>
+          <Text style={S.appendixHeading} minPresenceAhead={50}>{String(index + 1).padStart(2, '0')} · {section}</Text>
+          {tips.map((tip, i) => <View key={i} style={S.advice}>
+            <Text style={S.adviceTitle} minPresenceAhead={38} orphans={2} widows={2}>{printableText(tip.title)}</Text>
+            {tip.scopes?.length ? <Text style={S.scope} minPresenceAhead={30} orphans={2} widows={2}>{printableText(`Помещения: ${tip.scopes.join('; ')}`)}</Text> : null}
+            <BodyValue value={tip.explanation}/>
+          </View>)}
+        </View> : null;
+      })}
+      {!content.advice.length && <Text style={S.empty}>Дополнительные рекомендации не сформированы.</Text>}
+      <Footer/>
+    </Page>}
+  </Document>;
+}

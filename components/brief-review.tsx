@@ -2,13 +2,8 @@
 
 import { Button } from '@/components/ui/button';
 import { ChevronDown, Pencil } from 'lucide-react';
-import { objectSummary } from '@/lib/brief-object';
-import { residentsSummary } from '@/lib/brief-lifestyle';
-import { interiorSummary } from '@/lib/interior-options';
-import { planningSummary, changeKeys, changeQuestions, readChangeDecision } from '@/lib/planning-options';
-import { finishSummary } from '@/lib/finish-options';
-import { engineeringNeedsSummary } from '@/lib/engineering-options';
-import { buildBriefReview, REVIEW_SECTIONS, type ReviewIssue, type ReviewRows } from '@/lib/brief-review';
+import { confirmedBriefReview } from '@/lib/brief-review-data';
+import { REVIEW_SECTIONS, type ReviewIssue } from '@/lib/brief-review';
 import type { useBriefStore } from '@/lib/store/briefStore';
 
 type Props = { state: ReturnType<typeof useBriefStore.getState>; onEdit: (step: number) => void };
@@ -27,19 +22,7 @@ function IssueList({ issues, onEdit }: { issues: readonly ReviewIssue[]; onEdit:
 }
 
 export function BriefReview({ state, onEdit }: Props) {
-  const object = state.commonData ? objectSummary(state.commonData) : undefined;
-  const rows: ReviewRows = {
-    1: object ? [...object.rows, ...(object.contract ? [{ label: 'Номер договора', value: object.contract }] : [])] : [],
-    2: state.residentsData ? residentsSummary(state.residentsData) : [],
-    4: state.interiorData ? interiorSummary(state.interiorData) : [],
-    5: state.demolitionData ? planningSummary(state.demolitionData) : [],
-    6: finishSummary(state.constructionData?.preferences),
-    8: engineeringNeedsSummary(state.engineeringData?.needs),
-  };
-  const planningQuestions: ReviewIssue[] = changeKeys.filter(key => readChangeDecision(state.demolitionData, key) === 'discuss').map(key => ({
-    id: `plan.discuss.${key}`, step: 5, title: changeQuestions[key].label, detail: 'Обсудить с дизайнером',
-  }));
-  const review = buildBriefReview(state, rows, planningQuestions);
+  const review = confirmedBriefReview(state);
   return <section aria-label="Проверка ответов" className="min-w-0 space-y-5">
     <header className="space-y-2">
       <h2 className="text-2xl font-semibold">Проверьте техническое задание</h2>

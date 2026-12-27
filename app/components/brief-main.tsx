@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { PDFDownloadLink, PDFViewer } from "@react-pdf/renderer";
 import CommonInfoBlock from "./brief-steps/commoninfo-block";
 import ResidentsBlock from "./brief-steps/residents-block";
 import PremisesBlock from "./brief-steps/premises-block";
@@ -10,7 +9,7 @@ import DemolitionBlock from "./brief-steps/demolition-block";
 import ConstructionInfoBlock from "./brief-steps/constructioninfo-block";
 import EquipmentBlock from "./brief-steps/equipment-block";
 import EngineeringBlock from "./brief-steps/engineering-block";
-import PDFDocument from "./PDFDocument";
+import { BriefPDFExport } from "@/components/brief-pdf-export";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Button } from "@/components/ui/button";
 import { BriefHeader } from "@/components/brief-header";
@@ -142,12 +141,12 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
   };
 
   // Explicit checks also narrow nullable store fields for PDFDocument's props.
-  const summaryDocument =
+  const summaryExport =
     step === SUMMARY_STEP && navigation.canExport && !storageError &&
     store.commonData && store.residentsData && store.premisesData &&
     store.interiorData && store.demolitionData && store.constructionData && store.equipmentData &&
     store.engineeringData ? (
-      <PDFDocument
+      <BriefPDFExport
         commonData={store.commonData}
         residentsData={store.residentsData}
         premisesData={store.premisesData}
@@ -207,26 +206,10 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
         </div>
       )}
 
-      {step === SUMMARY_STEP && summaryDocument && store.commonData && (
+      {step === SUMMARY_STEP && summaryExport && store.commonData && (
         <div className="mx-auto w-full max-w-[896px] space-y-5 pb-6">
           <BriefReview state={store} onEdit={openReviewSection} />
-          <section aria-label="Экспорт технического задания" className="space-y-3 rounded-lg border border-border bg-card p-4">
-          <h3 className="text-base font-medium">Скачать техническое задание</h3>
-          <p className="text-sm text-muted-foreground">Документ формируется из подтверждённых ответов. Перечень открытых вопросов пока доступен на экране проверки.</p>
-          <PDFDownloadLink
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            document={summaryDocument}
-            fileName={`brief_${new Date().toISOString().split("T")[0]}.pdf`}
-          >
-            {({ loading, error }) => error ? "Не удалось подготовить PDF" : loading ? "Подготовка документа..." : "Скачать PDF"}
-          </PDFDownloadLink>
-          <p className="text-xs text-muted-foreground">
-            Информация хранится локально на этом устройстве.
-          </p>
-          <PDFViewer style={{ width: "100%", height: "500px" }} className="hidden md:block">
-            {summaryDocument}
-          </PDFViewer>
-          </section>
+          {summaryExport}
         </div>
       )}
     </div>
