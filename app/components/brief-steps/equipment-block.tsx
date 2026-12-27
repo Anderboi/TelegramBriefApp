@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { Settings2, Trash2, Plus, Minus } from "lucide-react";
 import RoomDetailsFields, { type RoomDetailTab } from "@/components/room-details-fields";
 import { hasRoomDetails, roomAreaError } from "@/lib/room-details";
+import RoomEquipmentSuggestions from "@/components/room-equipment-suggestions";
+import { hasEquipmentSuggestion } from "@/lib/room-equipment-suggestions";
 
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -39,23 +41,6 @@ const CATEGORIES = [
   "Освещение",
   "Декор",
   "Другое",
-];
-
-const QUICK_ADD_TEMPLATES = [
-  { name: "Кровать", category: "Мебель" },
-  { name: "Диван", category: "Мебель" },
-  { name: "Шкаф", category: "Мебель" },
-  { name: "Стол", category: "Мебель" },
-  { name: "Стул", category: "Мебель" },
-  { name: "Телевизор", category: "Техника" },
-  { name: "Аккуст. сист.", category: "Техника" },
-  { name: "Унитаз", category: "Сантехника" },
-  { name: "Раковина", category: "Сантехника" },
-  { name: "Ванна", category: "Сантехника" },
-  { name: "Люстра", category: "Освещение" },
-  { name: "Встр. светильник", category: "Освещение" },
-  { name: "Трек", category: "Освещение" },
-  { name: "Бра", category: "Освещение" },
 ];
 
 interface EquipmentBlockProps {
@@ -106,48 +91,30 @@ export default function EquipmentBlock({
     }
   };
 
-  // --- ЛОГИКА БЫСТРОГО ДОБАВЛЕНИЯ ---
+  // Explicit quick add: never merge or change a previously saved item implicitly.
   const handleQuickAdd = (
     roomId: string,
     roomIndex: number,
     templateName: string,
     templateCategory: string,
   ) => {
-    const currentEquipment =
-      form.getValues(`rooms.${roomIndex}.equipment`) || [];
-
-    // Ищем, есть ли уже такой предмет
-    const existingItemIndex = currentEquipment.findIndex(
-      (eq) => eq.name === templateName,
+    const room = form.getValues(`rooms.${roomIndex}`);
+    if (!room || room.room_id !== roomId) return;
+    const currentEquipment = room.equipment ?? [];
+    if (hasEquipmentSuggestion(currentEquipment, templateName)) return;
+    const newItem = {
+      id: uuidv4(),
+      room_id: roomId,
+      name: templateName,
+      category: templateCategory,
+      quantity: 1,
+    };
+    form.setValue(
+      `rooms.${roomIndex}.equipment`,
+      [...currentEquipment, newItem],
+      { shouldDirty: true },
     );
-
-    if (existingItemIndex >= 0) {
-      // Если есть - просто плюсуем количество
-      const updatedEquipment = currentEquipment.map((item, index) =>
-        index === existingItemIndex
-          ? { ...item, quantity: (item.quantity ?? 1) + 1 }
-          : item,
-      );
-      form.setValue(`rooms.${roomIndex}.equipment`, updatedEquipment, {
-        shouldDirty: true,
-      });
-    } else {
-      // Если нет - добавляем новый
-      const newItem = {
-        id: uuidv4(),
-        room_id: roomId,
-        name: templateName,
-        category: templateCategory,
-        quantity: 1,
-      };
-      form.setValue(
-        `rooms.${roomIndex}.equipment`,
-        [...currentEquipment, newItem],
-        { shouldDirty: true },
-      );
-    }
   };
-  // ----------------------------------
 
   const handleAddNewCustom = (roomId: string, roomIndex: number) => {
     setEditing({
@@ -287,7 +254,7 @@ export default function EquipmentBlock({
                     key={roomField.id}
                     className="rounded-lg border border-border px-3 sm:px-4 bg-card"
                   >
-                    <AccordionTrigger className="hover:no-underline py-4">
+                    <AccordionTrigger className="-mx-3 sm:-mx-4 px-3 sm:px-4 rounded-t-lg rounded-b-none data-[state=closed]:rounded-b-lg hover:no-underline py-4">
                       <div className="flex items-center justify-between w-full pr-4">
                         <span className="font-semibold text-left">
                           {activeRoom
@@ -328,11 +295,11 @@ export default function EquipmentBlock({
                                   {items.map((item) => (
                                     <div
                                       key={item.id}
-                                      className="flex items-start justify-between p-3 rounded-xl bg-secondary/20 border gap-3"
+                                      className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border gap-3"
                                     >
                                       <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <p className="font-medium text-sm truncate">
+                                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                          <p className="min-w-0 font-medium text-sm [overflow-wrap:anywhere]">
                                             {item.name}
                                           </p>
                                           {(item.quantity ?? 1) > 1 && (
@@ -355,7 +322,8 @@ export default function EquipmentBlock({
                                           type="button"
                                           variant="ghost"
                                           size="icon"
-                                          className="h-8 w-8 text-muted-foreground hover:text-primary"
+                                          className="size-11 text-muted-foreground hover:text-primary"
+                                          aria-label={`Редактировать: ${item.name}`}
                                           onClick={() =>
                                             handleEdit(
                                               currentRoom.room_id,
@@ -370,7 +338,8 @@ export default function EquipmentBlock({
                                           type="button"
                                           variant="ghost"
                                           size="icon"
-                                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                          className="size-11 text-muted-foreground hover:text-destructive"
+                                          aria-label={`Удалить: ${item.name}`}
                                           onClick={() =>
                                             handleDelete(index, item.id)
                                           }
@@ -427,31 +396,12 @@ export default function EquipmentBlock({
                         </div>
                       ) : (
                         <div className="space-y-3">
-                          <Label className="text-xs text-muted-foreground">
-                            Быстрое добавление (кликните, чтобы добавить +1)
-                          </Label>
-                          <div className="flex flex-wrap gap-1.5">
-                            {QUICK_ADD_TEMPLATES.map((template) => (
-                              <Button
-                                key={template.name}
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="text-xs h-7 rounded-full bg-background"
-                                onClick={() =>
-                                  handleQuickAdd(
-                                    currentRoom.room_id,
-                                    index,
-                                    template.name,
-                                    template.category,
-                                  )
-                                }
-                              >
-                                <Plus className="h-3 w-3 mr-1" />
-                                {template.name}
-                              </Button>
-                            ))}
-                          </div>
+                          <RoomEquipmentSuggestions
+                            roomName={activeRoom.name}
+                            details={currentRoom.details}
+                            items={equipmentList}
+                            onAdd={(name, category) => handleQuickAdd(currentRoom.room_id, index, name, category)}
+                          />
 
                           <Button
                             type="button"
@@ -518,13 +468,15 @@ export default function EquipmentBlock({
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Количество</Label>
-                  <div className="flex items-center gap-3 w-32">
+                  <Label htmlFor="equipment-quantity">Количество</Label>
+                  <div className="grid w-full max-w-[184px] grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="h-9 w-9 shrink-0 rounded-lg"
+                      className="size-11"
+                      aria-label="Уменьшить количество"
+                      disabled={editing.quantity <= 1}
                       onClick={() =>
                         setEditing({
                           ...editing,
@@ -535,7 +487,11 @@ export default function EquipmentBlock({
                       <Minus className="h-4 w-4" />
                     </Button>
                     <Input
+                      id="equipment-quantity"
                       type="number"
+                      inputMode="numeric"
+                      min={1}
+                      step={1}
                       value={editing.quantity}
                       onChange={(e) =>
                         setEditing({
@@ -543,13 +499,14 @@ export default function EquipmentBlock({
                           quantity: Math.max(1, parseInt(e.target.value) || 1),
                         })
                       }
-                      className="text-center h-9"
+                      className="h-11 min-w-0 px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     <Button
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="h-9 w-9 shrink-0 rounded-lg"
+                      className="size-11"
+                      aria-label="Увеличить количество"
                       onClick={() =>
                         setEditing({
                           ...editing,
