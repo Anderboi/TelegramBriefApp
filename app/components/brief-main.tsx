@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { BriefHeader } from "@/components/brief-header";
 import { BriefWelcome } from "@/components/brief-welcome";
 import { BriefContextPanel } from "@/components/brief-context-panel";
+import { BriefSectionRecap } from "@/components/brief-section-recap";
+import { buildSectionRecap, type SectionRecap } from "@/lib/brief-section-recap";
 import type { BriefFileData } from "@/lib/brief-file";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 import {
@@ -78,6 +80,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     return getInitialBriefStep(state, urlStep, state.lastStep);
   });
 
+  const [recap, setRecap] = useState<SectionRecap | null>(null);
   const navigation = getNavigationState(store);
   const step = resolveBriefStep(requestedStep, store);
   const storageError = writeStatus === "error";
@@ -103,17 +106,18 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     }
   }, [step, storageError]);
 
-  const goToStep = (target: number) => {
+  const goToStep = (target: number, fromConfirmation = false) => {
     // Form submit updates Zustand synchronously before calling onNext.
     // Read fresh state rather than the previous render's navigation result.
     if (useBriefWriteStatus.getState().status === "error") return;
     const state = useBriefStore.getState();
     const next = resolveBriefStep(target, state);
+    setRecap(fromConfirmation ? buildSectionRecap(state, step, next) : null);
     if (next !== step) window.scrollTo(0, 0);
     setRequestedStep(next);
   };
 
-  const handleNext = () => goToStep(step + 1);
+  const handleNext = () => goToStep(step + 1, true);
   const handleBack = () => goToStep(step - 1);
 
   const retrySave = () => {
@@ -164,6 +168,10 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
             Повторить сохранение
           </Button>
         </div>
+      )}
+
+      {!storageError && navigation.editorStep === null && recap?.nextStep === step && (
+        <BriefSectionRecap recap={recap} onDismiss={() => setRecap(null)} />
       )}
 
       {step !== SUMMARY_STEP && (

@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BriefRecommendations } from "@/components/brief-recommendations";
+import { BriefContentProgress } from "@/components/brief-content-progress";
 import { getBriefContext } from "@/lib/brief-context";
 import { getBriefRecommendations } from "@/lib/recommendations";
 import type { NavigationState } from "@/lib/brief-navigation";
@@ -20,6 +21,7 @@ export function BriefContextPanel({ state, step }: { state: NavigationState; ste
 
   return (
     <aside aria-label="Контекст текущего раздела" className="min-w-0 space-y-2 xl:col-start-2 xl:row-start-1 xl:space-y-4 xl:sticky xl:top-6 xl:self-start xl:max-h-[calc(100dvh_-_136px_-_env(safe-area-inset-bottom,0px))] xl:overflow-y-auto xl:overscroll-contain">
+      <BriefContentProgress state={state} step={step} />
       <section className={cn("rounded-lg border border-border bg-muted p-3 xl:p-5", !context.metrics.length && "hidden xl:block")}>
         {context.metrics.length > 0 ? (
           <dl className={cn("grid gap-x-4 gap-y-3 xl:block xl:divide-y xl:divide-border", context.metrics.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
