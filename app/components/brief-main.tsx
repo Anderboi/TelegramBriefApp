@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { PDFDownloadLink, PDFViewer } from "@react-pdf/renderer";
-import { CheckCircle2 } from "lucide-react";
 import CommonInfoBlock from "./brief-steps/commoninfo-block";
 import ResidentsBlock from "./brief-steps/residents-block";
 import PremisesBlock from "./brief-steps/premises-block";
@@ -18,6 +17,8 @@ import { BriefHeader } from "@/components/brief-header";
 import { BriefWelcome } from "@/components/brief-welcome";
 import { BriefContextPanel } from "@/components/brief-context-panel";
 import { BriefSectionRecap } from "@/components/brief-section-recap";
+import { BriefReview } from "@/components/brief-review";
+import { reviewNextStep } from "@/lib/brief-review";
 import { buildSectionRecap, type SectionRecap } from "@/lib/brief-section-recap";
 import type { BriefFileData } from "@/lib/brief-file";
 import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
@@ -81,6 +82,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
   });
 
   const [recap, setRecap] = useState<SectionRecap | null>(null);
+  const [returnToReview, setReturnToReview] = useState(false);
   const navigation = getNavigationState(store);
   const step = resolveBriefStep(requestedStep, store);
   const storageError = writeStatus === "error";
@@ -112,12 +114,23 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     if (useBriefWriteStatus.getState().status === "error") return;
     const state = useBriefStore.getState();
     const next = resolveBriefStep(target, state);
+    setReturnToReview(false);
     setRecap(fromConfirmation ? buildSectionRecap(state, step, next) : null);
     if (next !== step) window.scrollTo(0, 0);
     setRequestedStep(next);
   };
 
-  const handleNext = () => goToStep(step + 1, true);
+  const openReviewSection = (target: number) => {
+    if (useBriefWriteStatus.getState().status === "error") return;
+    const current = useBriefStore.getState();
+    if (!getNavigationState(current).canExport || resolveBriefStep(target, current) !== target) return;
+    goToStep(target);
+    setReturnToReview(true);
+  };
+  const handleNext = () => {
+    const target = reviewNextStep(step, returnToReview, getNavigationState(useBriefStore.getState()).canExport);
+    goToStep(target, !returnToReview);
+  };
   const handleBack = () => goToStep(step - 1);
 
   const retrySave = () => {
@@ -174,6 +187,10 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
         <BriefSectionRecap recap={recap} onDismiss={() => setRecap(null)} />
       )}
 
+      {returnToReview && step !== SUMMARY_STEP && !storageError && (
+        <p className="mb-3 text-sm text-muted-foreground">После подтверждения ответов вы вернётесь к проверке ТЗ.</p>
+      )}
+
       {step !== SUMMARY_STEP && (
         <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,21fr)_minmax(0,11fr)] xl:gap-6">
           <BriefContextPanel key={step} state={store} step={step} />
@@ -191,13 +208,11 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
       )}
 
       {step === SUMMARY_STEP && summaryDocument && store.commonData && (
-        <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-8 text-center">
-          <CheckCircle2 aria-hidden="true" className="size-10 text-primary" strokeWidth={1.75} />
-          <h2 className="text-2xl font-semibold">Техническое задание подготовлено</h2>
-          <p className="text-sm text-muted-foreground">
-            Все восемь разделов подтверждены. Вы можете скачать PDF или вернуться к ответам.
-            Неуточнённые пожелания сохраняются в документе.
-          </p>
+        <div className="mx-auto w-full max-w-[896px] space-y-5 pb-6">
+          <BriefReview state={store} onEdit={openReviewSection} />
+          <section aria-label="Экспорт технического задания" className="space-y-3 rounded-lg border border-border bg-card p-4">
+          <h3 className="text-base font-medium">Скачать техническое задание</h3>
+          <p className="text-sm text-muted-foreground">Документ формируется из подтверждённых ответов. Перечень открытых вопросов пока доступен на экране проверки.</p>
           <PDFDownloadLink
             className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             document={summaryDocument}
@@ -205,15 +220,13 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
           >
             {({ loading, error }) => error ? "Не удалось подготовить PDF" : loading ? "Подготовка документа..." : "Скачать PDF"}
           </PDFDownloadLink>
-          <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleBack}>
-            Вернуться к ответам
-          </Button>
           <p className="text-xs text-muted-foreground">
             Информация хранится локально на этом устройстве.
           </p>
           <PDFViewer style={{ width: "100%", height: "500px" }} className="hidden md:block">
             {summaryDocument}
           </PDFViewer>
+          </section>
         </div>
       )}
     </div>
