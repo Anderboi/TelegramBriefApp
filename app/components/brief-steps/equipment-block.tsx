@@ -31,7 +31,8 @@ import BriefBlockMain from "@/components/ui/brief-block-main";
 import BottomButtonBlock from "@/components/ui/bottom-button-block";
 import { ResponsivePanel } from "@/components/responsive-panel";
 
-import { EquipmentBlockFormValues, EquipmentBlockSchema, type Equipment } from "@/lib/schemas";
+import { EquipmentBlockFormValues, EquipmentBlockSchema, EquipmentSchema, type Equipment } from "@/lib/schemas";
+import { readEquipmentNumber, equipmentEditorCandidate, equipmentEditorFeedback, type EquipmentFeedbackField } from "@/lib/equipment-editor-values";
 import { useBriefStore } from "@/lib/store/briefStore";
 
 // 1. Категории и умные шаблоны
@@ -43,6 +44,10 @@ const CATEGORIES = [
   "Декор",
   "Другое",
 ];
+
+function EquipmentFieldError({ field, message }: { field: EquipmentFeedbackField; message?: string }) {
+  return message ? <p id={`equipment-${field}-error`} role="alert" className="text-xs text-error-foreground">{message}</p> : null;
+}
 
 interface EquipmentBlockProps {
   onNext: () => void;
@@ -73,12 +78,32 @@ export default function EquipmentBlock({
   });
 
   const [editing, setEditing] = usePersistentEditor("equipmentData");
+  const [showEditorErrors, setShowEditorErrors] = useState(false);
+  const [numberErrors, setNumberErrors] = useState<Partial<Record<"quantity" | "price", string>>>({});
+  const resetEditorFeedback = () => {
+    setShowEditorErrors(false);
+    setNumberErrors({});
+  };
+  const editorCandidate = editing ? equipmentEditorCandidate(editing) : null;
+  const editorValidation = editorCandidate ? EquipmentSchema.safeParse(editorCandidate) : null;
+  const editorFeedback = editing ? equipmentEditorFeedback(
+    editing.name, editorValidation && !editorValidation.success ? editorValidation.error.issues : [], numberErrors,
+  ) : null;
+  const fieldError = (field: EquipmentFeedbackField) => showEditorErrors
+    ? editorFeedback?.fields[field]
+    : field === "quantity" || field === "price" ? numberErrors[field] : undefined;
+  const fieldProps = (field: EquipmentFeedbackField) => ({
+    id: `equipment-${field}`,
+    "aria-invalid": Boolean(fieldError(field)),
+    "aria-describedby": fieldError(field) ? `equipment-${field}-error` : undefined,
+  });
   const [expandedRoom, setExpandedRoom] = useState(editing?.roomId ?? "");
   const [roomTabs, setRoomTabs] = useState<Record<string, RoomDetailTab>>(() => editing ? {[editing.roomId]: "items"} : {});
 
   const requestClose = () => {
     if (editing && !window.confirm("Отменить изменения в этой карточке?")) return;
     setEditing(null);
+    resetEditorFeedback();
   };
 
   const reassignGroup = (sourceId: string, targetId: string) => {
@@ -118,6 +143,7 @@ export default function EquipmentBlock({
   };
 
   const handleAddNewCustom = (roomId: string, roomIndex: number) => {
+    resetEditorFeedback();
     setEditing({
       roomId,
       roomIndex,
@@ -134,6 +160,7 @@ export default function EquipmentBlock({
   };
 
   const handleEdit = (roomId: string, roomIndex: number, item: Equipment) => {
+    resetEditorFeedback();
     setEditing({
       roomId,
       roomIndex,
@@ -160,7 +187,13 @@ export default function EquipmentBlock({
   };
 
   const saveDrawer = () => {
-    if (!editing || !editing.name.trim()) return;
+    if (!editing || !editorCandidate || !editorFeedback) return;
+    setShowEditorErrors(true);
+    if (editorFeedback.first || editorFeedback.general) {
+      const first = editorFeedback.first;
+      if (first) requestAnimationFrame(() => document.getElementById(`equipment-${first}`)?.focus());
+      return;
+    }
     const values = form.getValues();
     const roomIndex = values.rooms.findIndex((room) => room.room_id === editing.roomId);
     if (roomIndex < 0) {
@@ -175,15 +208,7 @@ export default function EquipmentBlock({
     }
     const newItem: Equipment = {
       ...currentEquipment.find((item) => item.id === editing.id),
-      id: editing.id,
-      name: editing.name.trim(),
-      room_id: editing.roomId,
-      category: editing.category,
-      quantity: Math.max(1, editing.quantity),
-      manufacturer: editing.manufacturer.trim(),
-      url: editing.url.trim(),
-      price: editing.price !== "" ? Number(editing.price) : undefined,
-      description: editing.description.trim(),
+      ...editorCandidate,
     };
     const equipment = editing.isNew
       ? [...currentEquipment, newItem]
@@ -192,6 +217,7 @@ export default function EquipmentBlock({
       ...values,
       rooms: values.rooms.map((room, index) => index === roomIndex ? { ...room, equipment } : room),
     });
+    resetEditorFeedback();
   };
 
   const onSubmit = useCallback(
@@ -309,12 +335,9 @@ export default function EquipmentBlock({
                                             </span>
                                           )}
                                         </div>
-                                        {(item.manufacturer || item.price) && (
+                                        {(item.manufacturer || (item.price !== undefined && Number.isFinite(item.price) && item.price >= 0)) && (
                                           <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                                            {item.manufacturer}
-                                            {item.price
-                                              ? ` — ${item.price} ₽`
-                                              : ""}
+                                            {[item.manufacturer, item.price !== undefined && Number.isFinite(item.price) && item.price >= 0 ? `${item.price} ₽` : ""].filter(Boolean).join(" — ")}
                                           </p>
                                         )}
                                       </div>
@@ -432,19 +455,23 @@ export default function EquipmentBlock({
             onClose={saveDrawer}
             onOpenChange={(open) => { if (!open) requestClose(); }}
             persistedEditor={!!editing}
-            isSaveDisabled={!editing?.name.trim()}
           >
             {editing && (
               <div className="p-4 space-y-5 overflow-y-auto max-h-[80vh]">
+                {showEditorErrors && editorFeedback?.general && (
+                  <p role="alert" className="text-sm text-error-foreground">{editorFeedback.general}</p>
+                )}
                 <div className="space-y-2">
-                  <Label>Название</Label>
+                  <Label htmlFor="equipment-name">Название</Label>
                   <Input
+                    {...fieldProps("name")}
                     placeholder="Например: Изголовье на заказ"
                     value={editing.name}
                     onChange={(e) =>
                       setEditing({ ...editing, name: e.target.value })
                     }
                   />
+                  <EquipmentFieldError field="name" message={fieldError("name")} />
                 </div>
 
                 <div className="space-y-2">
@@ -479,28 +506,30 @@ export default function EquipmentBlock({
                       className="size-11"
                       aria-label="Уменьшить количество"
                       disabled={editing.quantity <= 1}
-                      onClick={() =>
-                        setEditing({
-                          ...editing,
-                          quantity: Math.max(1, editing.quantity - 1),
-                        })
-                      }
+                      onClick={() => {
+                        setNumberErrors(old => ({ ...old, quantity: undefined }));
+                        setEditing({ ...editing, quantity: Math.max(1, editing.quantity - 1) });
+                      }}
                     >
                       <Minus className="h-4 w-4" />
                     </Button>
                     <Input
-                      id="equipment-quantity"
+                      {...fieldProps("quantity")}
                       type="number"
                       inputMode="numeric"
                       min={1}
                       step={1}
                       value={editing.quantity}
-                      onChange={(e) =>
-                        setEditing({
-                          ...editing,
-                          quantity: Math.max(1, parseInt(e.target.value) || 1),
-                        })
-                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const quantity = e.target.validity.badInput ? undefined : raw === "" ? 1 : readEquipmentNumber(raw);
+                        if (quantity === undefined) {
+                          setNumberErrors(old => ({ ...old, quantity: "Введите корректное число больше нуля." }));
+                          return;
+                        }
+                        setNumberErrors(old => ({ ...old, quantity: undefined }));
+                        setEditing({ ...editing, quantity });
+                      }}
                       className="h-11 min-w-0 px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     <Button
@@ -509,16 +538,15 @@ export default function EquipmentBlock({
                       size="icon"
                       className="size-11"
                       aria-label="Увеличить количество"
-                      onClick={() =>
-                        setEditing({
-                          ...editing,
-                          quantity: editing.quantity + 1,
-                        })
-                      }
+                      onClick={() => {
+                        setNumberErrors(old => ({ ...old, quantity: undefined }));
+                        setEditing({ ...editing, quantity: editing.quantity + 1 });
+                      }}
                     >
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
+                  <EquipmentFieldError field="quantity" message={fieldError("quantity")} />
                 </div>
 
                 <div className="space-y-2">
@@ -532,29 +560,38 @@ export default function EquipmentBlock({
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Ориентировочная цена (₽)</Label>
+                  <Label htmlFor="equipment-price">Ориентировочная цена (₽)</Label>
                   <Input
+                    {...fieldProps("price")}
                     type="number"
+                    min={0}
+                    step="any"
                     value={editing.price}
-                    onChange={(e) =>
-                      setEditing({
-                        ...editing,
-                        price:
-                          e.target.value === "" ? "" : Number(e.target.value),
-                      })
-                    }
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const price = e.target.validity.badInput ? undefined : raw === "" ? "" : readEquipmentNumber(raw);
+                      if (price === undefined) {
+                        setNumberErrors(old => ({ ...old, price: "Введите корректную стоимость или очистите поле." }));
+                        return;
+                      }
+                      setNumberErrors(old => ({ ...old, price: undefined }));
+                      setEditing({ ...editing, price });
+                    }}
                   />
+                  <EquipmentFieldError field="price" message={fieldError("price")} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Ссылка (URL)</Label>
+                  <Label htmlFor="equipment-url">Ссылка (URL)</Label>
                   <Input
+                    {...fieldProps("url")}
                     type="url"
                     value={editing.url}
                     onChange={(e) =>
                       setEditing({ ...editing, url: e.target.value })
                     }
                   />
+                  <EquipmentFieldError field="url" message={fieldError("url")} />
                 </div>
 
                 <div className="space-y-2">

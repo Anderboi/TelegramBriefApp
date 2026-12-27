@@ -17,12 +17,14 @@ export const EquipmentSchema = z.object({
   url: z.string().url("Введите корректный URL").optional().or(z.literal("")),
   price: z
     .number()
-    .nonnegative("Стоимость должна быть положительным числом")
+    .finite("Укажите конечную стоимость")
+    .nonnegative("Стоимость не может быть отрицательной")
     .optional(),
   manufacturer: z.string().optional(),
   description: z.string().optional(),
   quantity: z
     .number()
+    .finite("Укажите конечное количество")
     .positive("Количество должно быть больше нуля")
     .optional(),
   room_id: z.string(), // Изменено с .uuid() на просто .string()
