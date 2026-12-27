@@ -4,27 +4,9 @@ import { memo, useCallback } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { ConstructionFormValues } from "@/lib/schemas";
 
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Toggle } from "@/components/ui/toggle";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import FormBlock from "@/components/ui/formblock";
 import AddButton from "@/components/add-button";
-import RemoveIconButton from "@/components/remove-icon-button";
-import { cn } from "@/lib/utils";
 import { ConstructionCategory } from '@/lib/constants';
 import { MaterialSectionItem } from './material-section-item';
 
