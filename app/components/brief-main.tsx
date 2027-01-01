@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import CommonInfoBlock from "./brief-steps/commoninfo-block";
 import ResidentsBlock from "./brief-steps/residents-block";
 import PremisesBlock from "./brief-steps/premises-block";
@@ -26,6 +26,7 @@ import {
   getNavigationState,
   parseBriefStep,
   resolveBriefStep,
+  resolveBriefTransition,
   SUMMARY_STEP,
 } from "@/lib/brief-navigation";
 
@@ -91,6 +92,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     return getInitialBriefStep(state, urlStep, state.lastStep);
   });
 
+  const stepContentRef = useRef<HTMLDivElement>(null);
   const [recap, setRecap] = useState<SectionRecap | null>(null);
   const [returnToReview, setReturnToReview] = useState(false);
   const navigation = getNavigationState(store);
@@ -118,15 +120,26 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
     }
   }, [step, storageError]);
 
+  // Move focus only after a section is mounted. A restored modal editor
+  // owns its own focus; do not take focus away from it.
+  useEffect(() => {
+    if (useBriefStore.getState().editorDraft) return;
+    const content = stepContentRef.current;
+    if (!content) return;
+    const heading = content.querySelector<HTMLElement>('h2[tabindex="-1"]');
+    window.scrollTo(0, 0);
+    (heading ?? content).focus();
+  }, [step]);
+
   const goToStep = (target: number, fromConfirmation = false) => {
     // Form submit updates Zustand synchronously before calling onNext.
     // Read fresh state rather than the previous render's navigation result.
     if (useBriefWriteStatus.getState().status === "error") return;
     const state = useBriefStore.getState();
-    const next = resolveBriefStep(target, state);
+    const next = resolveBriefTransition(step, target, state);
+    if (next === null) return;
     setReturnToReview(false);
     setRecap(fromConfirmation ? buildSectionRecap(state, step, next) : null);
-    if (next !== step) window.scrollTo(0, 0);
     setRequestedStep(next);
   };
 
@@ -204,7 +217,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
       {step !== SUMMARY_STEP && (
         <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,21fr)_minmax(0,11fr)] xl:gap-6">
           <BriefContextPanel key={step} state={store} step={step} />
-          <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+          <div ref={stepContentRef} tabIndex={-1} className="min-w-0 xl:col-start-1 xl:row-start-1">
             {step === 1 && <CommonInfoBlock onNext={handleNext} />}
             {step === 2 && <ResidentsBlock onNext={handleNext} onBack={handleBack} />}
             {step === 3 && <PremisesBlock onNext={handleNext} onBack={handleBack} />}
@@ -218,7 +231,7 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
       )}
 
       {step === SUMMARY_STEP && summaryExport && store.commonData && (
-        <div className="mx-auto w-full max-w-[896px] space-y-5 pb-6">
+        <div ref={stepContentRef} tabIndex={-1} className="mx-auto w-full max-w-[896px] space-y-5 pb-6">
           <BriefReview state={store} onEdit={openReviewSection} />
           {summaryExport}
         </div>

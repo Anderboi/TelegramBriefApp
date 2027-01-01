@@ -5,6 +5,7 @@ import {
   getNavigationState,
   getInitialBriefStep,
   resolveBriefStep,
+  resolveBriefTransition,
   parseBriefStep,
 } from "../lib/brief-navigation.ts";
 
@@ -153,3 +154,33 @@ test("Invalid URL steps are rejected", () => {
    assert.equal(resolveBriefStep(4,state),6);
    assert.equal(getNavigationState(state).steps[5].accessible,true);
  });
+
+test("Repeated click is not a transition (preserve review and recap)", () => {
+  assert.equal(resolveBriefTransition(4, 4, complete()), null);
+});
+
+test("Blocked forward request at the first incomplete section is a no-op", () => {
+  const state = { ...empty(), commonData: {} };
+  assert.equal(resolveBriefTransition(2, 9, state), null);
+});
+
+test("An open editor blocks navigation without a transition", () => {
+  const state = {
+    ...complete(),
+    editorDraft: { section: "equipmentData", value: {} },
+  };
+  assert.equal(resolveBriefTransition(7, 1, state), null);
+  assert.equal(resolveBriefTransition(7, 9, state), null);
+});
+
+test("Valid back, next and summary requests remain transitions", () => {
+  const state = complete();
+  assert.equal(resolveBriefTransition(4, 3, state), 3);
+  assert.equal(resolveBriefTransition(4, 5, state), 5);
+  assert.equal(resolveBriefTransition(4, 9, state), 9);
+});
+
+test("A newly incomplete earlier section still redirects a request safely", () => {
+  const state = { ...complete(), drafts: { premisesData: {} } };
+  assert.equal(resolveBriefTransition(7, 9, state), 3);
+});

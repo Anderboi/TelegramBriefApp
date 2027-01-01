@@ -105,6 +105,16 @@ export function resolveBriefStep(
   return Math.min(requestedStep, navigation.firstIncomplete);
 }
 
+/** A blocked or repeated request is not a navigation transition. */
+export function resolveBriefTransition(
+  currentStep: number,
+  requestedStep: number,
+  state: NavigationState,
+): number | null {
+  const nextStep = resolveBriefStep(requestedStep, state);
+  return nextStep === currentStep ? null : nextStep;
+}
+
 export function getInitialBriefStep(
   state: NavigationState,
   urlStep: number | null,

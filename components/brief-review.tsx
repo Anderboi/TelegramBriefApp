@@ -25,7 +25,7 @@ export function BriefReview({ state, onEdit }: Props) {
   const review = confirmedBriefReview(state);
   return <section aria-label="Проверка ответов" className="min-w-0 space-y-5">
     <header className="space-y-2">
-      <h2 className="text-2xl font-semibold">Проверьте техническое задание</h2>
+      <h2 tabIndex={-1} className="text-2xl font-semibold">Проверьте техническое задание</h2>
       <p className="text-sm text-muted-foreground">Все восемь разделов подтверждены. Просмотрите ответы, при необходимости уточните их и скачайте документ.</p>
       <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-4">
         {[
