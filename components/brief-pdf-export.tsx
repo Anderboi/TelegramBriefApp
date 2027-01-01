@@ -17,7 +17,7 @@ export function BriefPDFExport({ commonData, residentsData, premisesData, interi
   const document = useMemo(() => generatedAt ? <PDFDocument {...{ commonData, residentsData, premisesData, interiorData, demolitionData, constructionData, equipmentData, engineeringData, mode, hidePersonal, generatedAt }}/> : null, [commonData, residentsData, premisesData, interiorData, demolitionData, constructionData, equipmentData, engineeringData, mode, hidePersonal, generatedAt]);
   const date = generatedAt ? `${generatedAt.getFullYear()}-${String(generatedAt.getMonth() + 1).padStart(2, '0')}-${String(generatedAt.getDate()).padStart(2, '0')}` : '';
   const fileName = `brief_${date}${mode === 'extended' ? '_extended' : ''}.pdf`;
-  return <section aria-label="Экспорт технического задания" className="space-y-3 rounded-lg border border-border bg-card p-4">
+  return <section aria-labelledby="brief-pdf-export-title" className="space-y-3 rounded-lg border border-border bg-card p-4">
     <h3 id="brief-pdf-export-title" tabIndex={-1} className="scroll-mt-4 text-base font-medium">Скачать техническое задание</h3>
     <fieldset className="space-y-2">
       <legend className="mb-1 text-sm font-medium">Вариант документа</legend>
@@ -40,8 +40,8 @@ export function BriefPDFExport({ commonData, residentsData, premisesData, interi
     {document && <BlobProvider key={`${mode}:${hidePersonal}:${attempt}`} document={document}>
       {({ url, loading, error }) => error ? <div role="alert" className="space-y-2 text-sm"><p>Не удалось подготовить PDF.</p><Button type="button" variant="outline" onClick={() => setAttempt(n => n + 1)}>Повторить</Button></div> : loading || !url ? <p role="status" className="text-sm text-muted-foreground">Подготовка документа…</p> : <div className="space-y-3">
         <a href={url} download={fileName} className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Скачать PDF</a>
-        <Button type="button" variant="outline" className="hidden w-full md:inline-flex" aria-expanded={preview} onClick={() => setPreview(v => !v)}>{preview ? 'Скрыть предпросмотр' : 'Показать PDF'}</Button>
-        {preview && <iframe title="Предпросмотр технического задания" src={url} className="hidden h-[500px] w-full border border-border md:block"/>}
+        <Button type="button" variant="outline" className="hidden w-full md:inline-flex" aria-expanded={preview} aria-controls={preview ? "brief-pdf-preview" : undefined} onClick={() => setPreview(v => !v)}>{preview ? 'Скрыть предпросмотр' : 'Показать PDF'}</Button>
+        {preview && <iframe id="brief-pdf-preview" title="Предпросмотр технического задания" src={url} className="hidden h-[500px] w-full border border-border md:block"/>}
       </div>}
     </BlobProvider>}
     <p className="text-xs text-muted-foreground">Документ формируется на вашем устройстве.</p>

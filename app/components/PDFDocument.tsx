@@ -7,25 +7,24 @@ import { REVIEW_SECTIONS, type ReviewRow, type ReviewDetail, type ReviewSection 
 import { compactPdfField, printableText, unansweredPdfRows, webLink } from '@/lib/brief-pdf-layout';
 import { objectSummary } from '@/lib/brief-object';
 
-// The existing bundled static fonts are retained for offline rendering.
-// Onest requires licensed local static files and a separate font/precache verification.
-Font.register({ family: 'Roboto', fonts: [
-  { src: '/fonts/roboto-regular.ttf' },
-  { src: '/fonts/roboto-bold.ttf', fontWeight: 'bold' },
+// Static Onest from the official OFL release. No remote font fetch at PDF runtime.
+Font.register({ family: 'Onest', fonts: [
+  { src: '/fonts/onest-regular.ttf', fontWeight: 400 },
+  { src: '/fonts/onest-medium.ttf', fontWeight: 500 },
 ] });
 const T = { black: '#22261F', muted: '#646B5F', border: '#C5CABE', surface: '#F7F8F3', page: 16 * 72 / 25.4 } as const;
 const S = StyleSheet.create({
-  page: { paddingTop: 62, paddingBottom: 60, paddingLeft: T.page, paddingRight: T.page, fontFamily: 'Roboto', fontSize: 10.5, lineHeight: 1.4, color: T.black, backgroundColor: '#FFFFFF' },
+  page: { paddingTop: 62, paddingBottom: 60, paddingLeft: T.page, paddingRight: T.page, fontFamily: 'Onest', fontSize: 10.5, lineHeight: 1.4, color: T.black, backgroundColor: '#FFFFFF' },
   runningHeader: { position: 'absolute', top: 25, left: T.page, right: T.page, flexDirection: 'row', justifyContent: 'space-between', borderBottom: `0.5 solid ${T.border}`, paddingBottom: 7, fontSize: 8, color: T.muted },
-  title: { fontSize: 18, fontWeight: 'bold', lineHeight: 1.3, marginBottom: 7 },
+  title: { fontSize: 18, fontWeight: 500, lineHeight: 1.3, marginBottom: 7 },
   meta: { fontSize: 9, color: T.muted, marginBottom: 10 },
   intro: { fontSize: 9, color: T.muted, lineHeight: 1.4, marginBottom: 15 },
   section: { marginBottom: 17 },
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 9, borderTop: `0.75 solid ${T.black}`, paddingTop: 8, marginBottom: 9 },
-  sectionNumber: { fontSize: 10, fontWeight: 'bold', color: T.muted, width: 21, flexShrink: 0 },
-  sectionTitle: { flex: 1, fontSize: 12, fontWeight: 'bold', lineHeight: 1.35 },
+  sectionNumber: { fontSize: 10, fontWeight: 500, color: T.muted, width: 21, flexShrink: 0 },
+  sectionTitle: { flex: 1, fontSize: 12, fontWeight: 500, lineHeight: 1.35 },
   group: { marginBottom: 9 },
-  groupTitle: { fontSize: 11, fontWeight: 'bold', lineHeight: 1.35, backgroundColor: T.surface, paddingHorizontal: 7, paddingVertical: 5, marginBottom: 4 },
+  groupTitle: { fontSize: 11, fontWeight: 500, lineHeight: 1.35, backgroundColor: T.surface, paddingHorizontal: 7, paddingVertical: 5, marginBottom: 4 },
   compactField: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 4, borderBottom: `0.5 solid ${T.border}` },
   compactLabel: { width: '34%', flexShrink: 0, fontSize: 9.5, color: T.muted, lineHeight: 1.4 },
   compactValue: { flex: 1, minWidth: 0, fontSize: 10.5, lineHeight: 1.4 },
@@ -33,19 +32,19 @@ const S = StyleSheet.create({
   label: { fontSize: 9.5, color: T.muted, marginBottom: 3, lineHeight: 1.4 },
   value: { fontSize: 10.5, lineHeight: 1.4 },
   equipment: { marginTop: 7, marginBottom: 6, paddingLeft: 9, borderLeft: `0.75 solid ${T.border}` },
-  itemTitle: { fontSize: 11, fontWeight: 'bold', lineHeight: 1.35, marginBottom: 3 },
+  itemTitle: { fontSize: 11, fontWeight: 500, lineHeight: 1.35, marginBottom: 3 },
   detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 2 },
   detailField: { paddingVertical: 4 },
   link: { color: T.black, textDecoration: 'underline' },
   empty: { fontSize: 10, color: T.muted, lineHeight: 1.4, paddingVertical: 5 },
-  appendixHeading: { fontSize: 12, fontWeight: 'bold', borderTop: `0.75 solid ${T.black}`, paddingTop: 8, marginTop: 13, marginBottom: 6 },
+  appendixHeading: { fontSize: 12, fontWeight: 500, borderTop: `0.75 solid ${T.black}`, paddingTop: 8, marginTop: 13, marginBottom: 6 },
   appendixGroup: { marginBottom: 8 },
-  adviceTitle: { fontSize: 11, fontWeight: 'bold', lineHeight: 1.35, marginBottom: 3 },
+  adviceTitle: { fontSize: 11, fontWeight: 500, lineHeight: 1.35, marginBottom: 3 },
   scope: { fontSize: 9, color: T.muted, marginBottom: 4, lineHeight: 1.4 },
   advice: { marginBottom: 9, paddingBottom: 7, borderBottom: `0.5 solid ${T.border}` },
   footer: { position: 'absolute', bottom: 27, left: T.page, right: T.page, color: T.muted, borderTop: `0.5 solid ${T.border}`, paddingTop: 7, flexDirection: 'row', justifyContent: 'space-between', fontSize: 8 },
   signatures: { marginTop: 18, paddingTop: 10, borderTop: `0.75 solid ${T.black}` },
-  signatureTitle: { fontSize: 11, fontWeight: 'bold', marginBottom: 12 },
+  signatureTitle: { fontSize: 11, fontWeight: 500, marginBottom: 12 },
   signatureRow: { flexDirection: 'row', gap: 28 },
   signature: { flex: 1 },
   signatureLine: { height: 26, borderBottom: `0.5 solid ${T.black}`, marginBottom: 5 },

@@ -2,7 +2,7 @@ import { REVIEW_SECTIONS, type BriefReview, type ReviewRow } from './brief-revie
 
 export type PdfMode = 'brief' | 'extended';
 export type PdfAdvice = { step: number; id: string; title: string; explanation: string; scopes?: readonly string[] };
-export const PDF_CONTENT_REVISION = '1.1';
+export const PDF_CONTENT_REVISION = '1.2';
 
 /** Export preference may hide more, but must never override an existing privacy choice. */
 export function withExportPrivacy<T extends { hideDetails?: boolean }>(data: T, hide: boolean): T {

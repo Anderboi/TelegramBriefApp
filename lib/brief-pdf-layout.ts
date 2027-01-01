@@ -2,7 +2,7 @@ import type { ReviewRow, ReviewSection, ReviewDetail } from './brief-review.ts';
 
 // Presentation-only helpers. Do not truncate or split on a delimiter supplied by a client.
 export function compactPdfField(row: ReviewRow | ReviewDetail): boolean {
-  return row.label.length <= 44 && row.value.length <= 82 && !/[\r\n]/.test(row.label + row.value) && !/\S{29}/u.test(row.value);
+  return row.label.length <= 44 && row.value.length <= 82 && !/[\r\n]/.test(row.label + row.value) && !/\S{23}/u.test(row.label) && !/\S{29}/u.test(row.value);
 }
 
 /** Keep an unbroken URL or identifier from overflowing the printable width.
