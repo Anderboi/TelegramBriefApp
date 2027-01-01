@@ -13,7 +13,7 @@ import { useBriefStore, useBriefWriteStatus } from "@/lib/store/briefStore";
 interface BriefWelcomeProps {
   onStart: (step: number) => void;
   onImported: (data: BriefFileData) => void;
-  onRecoveryRequired: () => void;
+  onRecoveryRequired: (previousSnapshot: string | null) => void;
 }
 
 const benefits = ["Без регистрации", "В своём темпе", "Готовое ТЗ в PDF"];
@@ -54,7 +54,7 @@ export function BriefWelcome({ onStart, onImported, onRecoveryRequired }: BriefW
       useBriefWriteStatus.setState({ status: "saved" });
     } catch (error) {
       setResetError(error instanceof BriefStorageError ? error.message : "Не удалось удалить черновик. Повторите попытку.");
-      if (error instanceof BriefStorageError && error.recoveryRequired) onRecoveryRequired();
+      if (error instanceof BriefStorageError && error.recoveryRequired) onRecoveryRequired(error.previousSnapshot);
     } finally {
       resetInFlight.current = false;
       setResetting(false);

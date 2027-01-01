@@ -11,6 +11,8 @@ import {
 } from "@/lib/schemas";
 import type { InteriorFormValues } from "../brief-interior";
 import { BRIEF_STORAGE_VERSION, migrateBriefState } from "./migrations";
+import { assertStorageEnvelope } from "./storage-envelope";
+import { validateLocalSnapshot } from "../brief-file";
 import { reconcileRoomLinks, syncEquipmentRooms } from "@/lib/room-links";
 
 import {
@@ -187,7 +189,11 @@ export const useBriefStore = create<BriefState>()(
         // Access may throw on the server or if the browser denies storage.
         const storage = window.localStorage;
         return {
-          getItem: (name) => storage.getItem(name),
+          getItem: (name) => {
+          const raw = storage.getItem(name);
+          if (raw !== null) assertStorageEnvelope(raw, BRIEF_STORAGE_VERSION);
+          return raw;
+        },
           setItem: (name, value) => {
             try {
               storage.setItem(name, value);
@@ -201,6 +207,11 @@ export const useBriefStore = create<BriefState>()(
         };
       }),
       version: BRIEF_STORAGE_VERSION,
+      // merge also runs for current-version data (where migrate is skipped).
+      // A failed check keeps hasHydrated false; the recovery screen preserves raw storage.
+      merge: (persisted, current) => persisted === undefined
+        ? current
+        : { ...current, ...validateLocalSnapshot(persisted) },
       migrate: (persistedState, version) =>
         migrateBriefState(persistedState, version) as BriefState,
     },

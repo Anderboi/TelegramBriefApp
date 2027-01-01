@@ -6,11 +6,14 @@ type StoragePort = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export class BriefStorageError extends Error {
   readonly recoveryRequired: boolean;
+  // Preserve the original bytes in memory if restoring storage also fails.
+  readonly previousSnapshot: string | null;
 
-  constructor(message: string, recoveryRequired = false) {
+  constructor(message: string, recoveryRequired = false, previousSnapshot: string | null = null) {
     super(message);
     this.name = "BriefStorageError";
     this.recoveryRequired = recoveryRequired;
+    this.previousSnapshot = previousSnapshot;
   }
 }
 
@@ -46,7 +49,7 @@ export async function commitBriefFile(
       storage.setItem(BRIEF_STORAGE_KEY, previous);
       await hydrate();
     } catch {
-      throw new BriefStorageError("Не удалось восстановить прежнее состояние. Редактирование остановлено.", true);
+      throw new BriefStorageError("Не удалось восстановить прежнее состояние. Редактирование остановлено.", true, previous);
     }
     throw new BriefStorageError("Не удалось открыть черновик. Прежнее ТЗ восстановлено.");
   }

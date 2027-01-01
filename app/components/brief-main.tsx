@@ -34,18 +34,22 @@ const emptySubscribe = () => () => {};
 const useIsClient = () =>
   useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-function BackupRecovery({ rollbackFailed = false }: { rollbackFailed?: boolean }) {
-  const downloadBackup = () => {
+function BackupRecovery({ rollbackFailed = false, previousSnapshot = null }: {
+  rollbackFailed?: boolean;
+  previousSnapshot?: string | null;
+}) {
+  const downloadBackup = (snapshot: string | null = null) => {
     try {
-      const raw = window.localStorage.getItem("brief-storage");
-      if (!raw) {
+      // A captured snapshot is independent of the browser storage permissions.
+      const raw = snapshot ?? window.localStorage.getItem("brief-storage");
+      if (raw === null) {
         window.alert("Резервная копия не найдена.");
         return;
       }
       const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "brief-storage-backup.json";
+      link.download = snapshot !== null ? "brief-storage-before-replacement.json" : "brief-storage-backup.json";
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
@@ -60,7 +64,14 @@ function BackupRecovery({ rollbackFailed = false }: { rollbackFailed?: boolean }
         ? "Не удалось восстановить прежнее ТЗ после ошибки импорта. Редактирование остановлено. Сохраните доступную резервную копию, если она есть, прежде чем обновлять страницу."
         : "Чтобы не потерять ответы, редактирование остановлено. Попробуйте обновить страницу или сохраните резервную копию, если она доступна."}</p>
       <p className="text-sm text-muted-foreground">Копия может содержать личные данные. Храните её в безопасном месте.</p>
-      <Button type="button" onClick={downloadBackup}>Сохранить резервную копию</Button>
+      {previousSnapshot !== null ? (
+        <div className="space-y-3">
+          <p>Исходная запись сохранена в памяти этой страницы. Скачайте её до обновления или закрытия страницы.</p>
+          <Button type="button" onClick={() => downloadBackup(previousSnapshot)}>Скачать копию прежнего ТЗ</Button>
+          <Button type="button" variant="outline" onClick={() => downloadBackup()}>Скачать текущую запись хранилища</Button>
+        </div>
+      ) : <Button type="button" onClick={() => downloadBackup()}>Сохранить резервную копию</Button>}
+      <p className="text-xs text-muted-foreground">Это техническая резервная копия хранилища, а не переносимый файл .brief.json.</p>
     </div>
   );
 }
@@ -68,7 +79,7 @@ function BackupRecovery({ rollbackFailed = false }: { rollbackFailed?: boolean }
 function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }: {
   initialStep: number | null;
   onImported: (data: BriefFileData) => void;
-  onRecoveryRequired: () => void;
+  onRecoveryRequired: (previousSnapshot: string | null) => void;
   onHome: () => void;
 }) {
   const store = useBriefStore();
@@ -218,12 +229,11 @@ function BriefWorkspace({ initialStep, onImported, onRecoveryRequired, onHome }:
 
 // This component mounts only after client hydration. A plain URL shows the
 // welcome screen; a valid deep link restores the existing guarded workspace.
-function BriefEntry() {
+function BriefEntry({ onRecoveryRequired }: { onRecoveryRequired: (previousSnapshot: string | null) => void }) {
   const [workspace, setWorkspace] = useState<{ revision: number; step: number | null }>(() => ({
     revision: 0,
     step: parseBriefStep(new URLSearchParams(window.location.search).get("step")),
   }));
-  const [recoveryRequired, setRecoveryRequired] = useState(false);
   const openWorkspace = (step: number) => {
     setWorkspace((previous) => ({ revision: previous.revision + 1, step }));
     window.scrollTo(0, 0);
@@ -231,7 +241,6 @@ function BriefEntry() {
   const onImported = (data: BriefFileData) => {
     openWorkspace(getInitialBriefStep(data, null, data.lastStep));
   };
-  const onRecoveryRequired = () => setRecoveryRequired(true);
   const goHome = () => {
     if (useBriefWriteStatus.getState().status === "error" || useBriefStore.getState().editorDraft) return;
     const url = new URL(window.location.href);
@@ -241,7 +250,6 @@ function BriefEntry() {
     window.scrollTo(0, 0);
   };
 
-  if (recoveryRequired) return <BackupRecovery rollbackFailed />;
   if (workspace.step === null) return (
     <div className="mx-auto w-full max-w-[896px]">
       <BriefWelcome onStart={openWorkspace} onImported={onImported} onRecoveryRequired={onRecoveryRequired} />
@@ -258,8 +266,11 @@ function BriefEntry() {
 
 export default function BriefMain() {
   const isClient = useIsClient();
+  const [recovery, setRecovery] = useState<{ previousSnapshot: string | null } | null>(null);
   if (!isClient) return null;
+  // Keep the captured backup above the hydration guard and workspace remounts.
+  if (recovery) return <BackupRecovery rollbackFailed previousSnapshot={recovery.previousSnapshot} />;
   // Do not mount anything that can persist a new draft if migration failed.
   if (!useBriefStore.persist?.hasHydrated()) return <BackupRecovery />;
-  return <BriefEntry />;
+  return <BriefEntry onRecoveryRequired={(previousSnapshot) => setRecovery({ previousSnapshot })} />;
 }

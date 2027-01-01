@@ -18,6 +18,7 @@ import {
   RoomTypeEnum,
 } from "./schemas.ts";
 import type { NavigationState } from "./brief-navigation.ts";
+import { emptyBriefData } from "./brief-entry.ts";
 
 export const BRIEF_FILE_FORMAT = "21.11.brief";
 export const BRIEF_FILE_VERSION = 9;
@@ -106,6 +107,18 @@ const dataSchema = z.object({
   editorDraft: editorSchema.nullable(),
   lastStep: z.number().int().min(1).max(9).nullable(),
 }).strict();
+/** Validate the persisted shape after legacy migration, before merging into Zustand.
+ * Do not confirm drafts or apply the portable file's business-validation rules.
+ * Missing legacy fields start from empty defaults, never from a previous live brief. */
+export function validateLocalSnapshot(snapshot: unknown) {
+  if (typeof snapshot !== "object" || snapshot === null || Array.isArray(snapshot) || !Object.keys(snapshot).length) {
+    throw new Error("Некорректная структура локального черновика");
+  }
+  const result = dataSchema.safeParse({ ...emptyBriefData(), ...snapshot });
+  if (!result.success) throw new Error("Не удалось проверить структуру локального черновика");
+  return result.data;
+}
+
 const envelopeSchema = z.object({
   format: z.literal(BRIEF_FILE_FORMAT),
   fileVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(BRIEF_FILE_VERSION)]),

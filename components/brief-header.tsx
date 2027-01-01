@@ -9,7 +9,7 @@ import type { BriefFileData } from "@/lib/brief-file";
 interface BriefHeaderProps {
   writeStatus: "idle" | "saved" | "error";
   onImported: (data: BriefFileData) => void;
-  onRecoveryRequired: () => void;
+  onRecoveryRequired: (previousSnapshot: string | null) => void;
   onHome: () => void;
   canGoHome: boolean;
 }

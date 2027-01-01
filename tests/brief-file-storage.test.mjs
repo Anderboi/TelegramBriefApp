@@ -58,3 +58,42 @@ test("failed rollback signals recovery instead of continuing editing", async () 
   await assert.rejects(commitBriefFile(file, storage, () => { throw new Error("hydrate failure"); }),
     (error) => error instanceof BriefStorageError && error.recoveryRequired);
 });
+
+
+test("failed rollback write preserves the original bytes for recovery", async () => {
+  const original = ' { "state": { "notes": "Прежний черновик" }, "version": 4 } ';
+  const storage = memory(original);
+  const write = storage.setItem;
+  let writes = 0;
+  storage.setItem = (key, value) => {
+    if (++writes === 2) throw new Error("Rollback write failed");
+    write(key, value);
+  };
+  await assert.rejects(commitBriefFile(file, storage, () => { throw new Error("hydrate failure"); }),
+    (error) => error instanceof BriefStorageError && error.recoveryRequired && error.previousSnapshot === original);
+  // The actual storage still contains the imported record, not the old brief.
+  assert.equal(storage.getItem(BRIEF_STORAGE_KEY), expected);
+});
+
+test("failed rollback hydration exposes the original snapshot too", async () => {
+  const storage = memory();
+  await assert.rejects(commitBriefFile(file, storage, () => { throw new Error("hydrate failure"); }),
+    (error) => error instanceof BriefStorageError && error.recoveryRequired && error.previousSnapshot === old);
+  assert.equal(storage.getItem(BRIEF_STORAGE_KEY), old);
+});
+
+test("no original snapshot is fabricated on a failed first import", async () => {
+  const storage = memory(null);
+  await assert.rejects(commitBriefFile(file, storage, () => { throw new Error("hydrate failure"); }),
+    (error) => error instanceof BriefStorageError && error.recoveryRequired && error.previousSnapshot === null);
+  assert.equal(storage.getItem(BRIEF_STORAGE_KEY), null);
+});
+
+test("successful rollback does not enter recovery or expose a stale backup", async () => {
+  const storage = memory();
+  let calls = 0;
+  await assert.rejects(commitBriefFile(file, storage, () => {
+    if (++calls === 1) throw new Error("hydrate failure");
+  }), (error) => error instanceof BriefStorageError && !error.recoveryRequired && error.previousSnapshot === null);
+  assert.equal(storage.getItem(BRIEF_STORAGE_KEY), old);
+});
