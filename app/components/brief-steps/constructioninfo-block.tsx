@@ -63,6 +63,7 @@ export default function ConstructionInfoBlock({
     name: ["floor", "ceiling", "walls"] as const,
   });
   const watchedSections = { floor, ceiling, walls };
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
 
   type PanelState =
     | { mode: "edit"; data: EditingState }
@@ -71,11 +72,19 @@ export default function ConstructionInfoBlock({
 
   const [guide, setGuide] = useState<ConstructionCategory | null>(null);
   const [editing, persistEditing] = usePersistentEditor("constructionData");
+  const [saveAttempted, setSaveAttempted] = useState(false);
+  const [editorConflict, setEditorConflict] = useState<string | null>(null);
+  const editorError = editing && !(editing.material.trim() || editing.type.trim()) ? "Укажите материал или выберите готовый вариант." : undefined;
+  const visibleEditorError = saveAttempted ? editorError : undefined;
   const panelState: PanelState = editing
     ? { mode: "edit", data: editing }
     : guide ? { mode: "guide", category: guide } : null;
 
   const setPanelState = (next: PanelState) => {
+    if (!editing || next?.mode !== "edit") {
+      setSaveAttempted(false);
+      setEditorConflict(null);
+    }
     if (next?.mode === "edit") {
       setGuide(null);
       persistEditing(next.data);
@@ -141,15 +150,25 @@ export default function ConstructionInfoBlock({
   };
 
   const saveDrawer = () => {
-    if (!editing || !(editing.material.trim() || editing.type.trim())) return;
+    if (!editing) return;
+    setSaveAttempted(true);
+    setEditorConflict(null);
+    if (editorError) {
+      requestAnimationFrame(() => document.getElementById("finish-material-name")?.focus());
+      return;
+    }
     const values = form.getValues();
     const items = values[editing.category] ?? [];
-    if (!editing.isNew && !items[editing.index]) return;
+    if (!editing.isNew && !items[editing.index]) {
+      setEditorConflict("Исходная позиция не найдена. Закройте карточку и откройте её заново.");
+      return;
+    }
     const newItem = { type: editing.type, material: editing.material.trim(), rooms: editing.rooms };
     const next = editing.isNew
       ? [...items, newItem]
       : items.map((item, index) => index === editing.index ? newItem : item);
     applyEditorToForm("constructionData", form, { ...values, [editing.category]: next });
+    setSaveAttempted(false);
   };
 
   const toggleRoom = (name: string) => {
@@ -195,6 +214,8 @@ export default function ConstructionInfoBlock({
 
   const onSubmit = (data: ConstructionFormValues) => {
     if (countFinishPriorities(data.preferences?.priorities) > MAX_FINISH_PRIORITIES) {
+      setExpandedSections(previous => previous.includes("preferences") ? previous : [...previous, "preferences"]);
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#finish-priorities button")?.focus());
       toast.error("Выберите не больше трёх приоритетов отделки");
       return;
     }
@@ -221,7 +242,7 @@ export default function ConstructionInfoBlock({
               </p>
             </div>
           ) : (
-            <Accordion type="multiple" className="w-full space-y-2">
+            <Accordion type="multiple" value={expandedSections} onValueChange={setExpandedSections} className="w-full space-y-2">
               <FinishPreferences form={form} />
               {CONSTRUCTION_SECTIONS.map((section) => {
                 const items = watchedSections[section.key] || [];
@@ -321,7 +342,7 @@ export default function ConstructionInfoBlock({
             open={!!panelState}
             onOpenChange={(open) => { if (!open) requestClose(); }}
             persistedEditor={!!editing}
-            isSaveDisabled={!editing || !(editing.material.trim() || editing.type.trim())}
+            isSaveDisabled={!editing}
             onClose={() =>
               panelState?.mode === "edit" ? saveDrawer() : setPanelState(null)
             }
@@ -344,8 +365,12 @@ export default function ConstructionInfoBlock({
               <div className="p-4 space-y-6 overflow-y-auto">
                 {/* Поле материала и шаблоны */}
                 <div className="space-y-3">
-                  <Label>Тип или материал отделки</Label>
+                  {editorConflict && <p role="alert" className="text-sm text-destructive">{editorConflict}</p>}
+                  <Label htmlFor="finish-material-name">Тип или материал отделки</Label>
                   <Input
+                    id="finish-material-name"
+                    aria-invalid={!!visibleEditorError}
+                    aria-describedby={visibleEditorError ? "finish-material-error" : undefined}
                     placeholder="Напр: Ламинат Quick-Step"
                     value={editing?.material || ""}
                     onChange={(e) =>
@@ -354,6 +379,8 @@ export default function ConstructionInfoBlock({
                     }
                     className="min-h-[44px]"
                   />
+                  {visibleEditorError && <p id="finish-material-error" role="alert" className="text-sm text-destructive">{visibleEditorError}</p>}
+                  {!editing.material.trim() && editing.type.trim() && <p className="text-sm text-muted-foreground">Ранее указан тип: {editing.type}</p>}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {(() => {
                       const templates =

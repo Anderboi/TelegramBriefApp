@@ -15,11 +15,11 @@ export default function FinishPreferences({ form }: { form: UseFormReturn<Constr
   const count = countFinishPriorities(preferences?.priorities);
   const legacy = legacyFinishPriorityKeys.filter(key=>preferences?.priorities?.includes(key));
   const atLimit = count >= MAX_FINISH_PRIORITIES;
-  return <AccordionItem value="preferences" className="rounded-lg border border-border bg-card px-4">
+  return <AccordionItem id="finish-priorities" value="preferences" className="rounded-lg border border-border bg-card px-4">
     <AccordionTrigger className="min-h-11 py-3 hover:no-underline">
       <span className="flex w-full items-center justify-between gap-2 pr-2 text-left">
         <span className="font-medium">Приоритеты отделки</span>
-        <span className="shrink-0 font-mono text-xs text-muted-foreground">{count} / {MAX_FINISH_PRIORITIES}</span>
+        <span className={`shrink-0 font-mono text-xs ${count > MAX_FINISH_PRIORITIES ? "text-destructive" : "text-muted-foreground"}`}>{count} / {MAX_FINISH_PRIORITIES}</span>
       </span>
     </AccordionTrigger>
     <AccordionContent className="space-y-4 pb-4 pt-1">
@@ -48,7 +48,7 @@ export default function FinishPreferences({ form }: { form: UseFormReturn<Constr
           form.setValue("preferences",{...current,priorities:toggleFinishPriority(current?.priorities,key)},{shouldDirty:true});
         }}><Check className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true"/><span>{finishPriorities[key]}</span></Button>)}
       </div>}
-      <p aria-live="polite" className="text-xs text-muted-foreground">{count > MAX_FINISH_PRIORITIES ? "Ранее выбрано больше трёх свойств. Снимите лишние перед подтверждением." : atLimit ? "Чтобы изменить выбор, отмените один из приоритетов." : "Не обязательно выбирать все три."}</p>
+      <p aria-live="polite" className={`text-xs ${count > MAX_FINISH_PRIORITIES ? "text-destructive" : "text-muted-foreground"}`}>{count > MAX_FINISH_PRIORITIES ? "Ранее выбрано больше трёх свойств. Снимите лишние перед подтверждением." : atLimit ? "Чтобы изменить выбор, отмените один из приоритетов." : "Не обязательно выбирать все три."}</p>
       <div className="space-y-2">
         <Label htmlFor={notesId}>Дополнительные пожелания</Label>
         <Textarea id={notesId} value={preferences?.notes??""} rows={3} placeholder="Например, пол, который не требует регулярного обновления покрытия"

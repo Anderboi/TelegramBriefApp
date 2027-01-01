@@ -52,6 +52,7 @@ function Choices({ name, title, options }: {
                 type="radio" name={name} value={key} checked={selected}
                 ref={index === 0 ? field.ref : undefined}
                 onChange={() => field.onChange(key)} onBlur={field.onBlur}
+                aria-invalid={!!error}
                 aria-describedby={error ? name + "-error" : undefined}
                 className="peer sr-only"
               />
@@ -60,6 +61,7 @@ function Choices({ name, title, options }: {
                 "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground",
                 isHome ? "flex-col justify-between gap-4" : "items-center",
                 selected ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
+                error && "border-destructive peer-focus-visible:outline-destructive",
               )}>
                 {Icon && <Icon aria-hidden="true" className="size-6" strokeWidth={1.75} />}
                 <span className="min-w-0 flex-1 self-stretch content-center text-[15px] font-medium leading-snug [overflow-wrap:anywhere]">

@@ -119,11 +119,19 @@ export default function EngineeringBlock({
 
   const [guide, setGuide] = useState<CategoryKey | null>(null);
   const [editing, persistEditing] = usePersistentEditor("engineeringData");
+  const [saveAttempted, setSaveAttempted] = useState(false);
+  const [editorConflict, setEditorConflict] = useState<string | null>(null);
+  const editorError = editing && !editing.system.trim() ? "Введите название системы или выберите готовый вариант." : undefined;
+  const visibleEditorError = saveAttempted ? editorError : undefined;
   const panelState: PanelState = editing
     ? { mode: "edit", data: editing }
     : guide ? { mode: "guide", category: guide } : null;
 
   const setPanelState = (next: PanelState) => {
+    if (!editing || next?.mode !== "edit") {
+      setSaveAttempted(false);
+      setEditorConflict(null);
+    }
     if (next?.mode === "edit") {
       setGuide(null);
       persistEditing(next.data);
@@ -194,15 +202,25 @@ export default function EngineeringBlock({
   };
 
   const saveDrawer = () => {
-    if (!editing || !editing.system.trim()) return;
+    if (!editing) return;
+    setSaveAttempted(true);
+    setEditorConflict(null);
+    if (editorError) {
+      requestAnimationFrame(() => document.getElementById("system-name")?.focus());
+      return;
+    }
     const values = form.getValues();
     const items = values[editing.category] ?? [];
-    if (!editing.isNew && !items.some((item) => item.id === editing.id)) return;
+    if (!editing.isNew && !items.some((item) => item.id === editing.id)) {
+      setEditorConflict("Исходная система не найдена. Закройте карточку и откройте её заново.");
+      return;
+    }
     const newItem = { id: editing.id, system: editing.system.trim(), rooms: editing.rooms };
     const next = editing.isNew
       ? [...items, newItem]
       : items.map((item) => item.id === editing.id ? { ...item, ...newItem } : item);
     applyEditorToForm("engineeringData", form, { ...values, [editing.category]: next });
+    setSaveAttempted(false);
   };
 
   const toggleRoom = (roomName: string) => {
@@ -376,7 +394,7 @@ export default function EngineeringBlock({
             }
             onOpenChange={(open) => { if (!open) requestClose(); }}
             persistedEditor={!!editing}
-            isSaveDisabled={!editing?.system.trim()}
+            isSaveDisabled={!editing}
           >
             {panelState?.mode === "guide" && (
               <GuideContent
@@ -388,11 +406,14 @@ export default function EngineeringBlock({
               <div className="p-4 pb-0 space-y-6 overflow-y-auto">
                 {/* Название системы с подсказками */}
                 <div className="space-y-3">
+                  {editorConflict && <p role="alert" className="text-sm text-destructive">{editorConflict}</p>}
                   <Label htmlFor="system-name">
                     Название оборудования/системы
                   </Label>
                   <Input
                     id="system-name"
+                    aria-invalid={!!visibleEditorError}
+                    aria-describedby={visibleEditorError ? "system-name-error" : undefined}
                     placeholder={currentCategoryObj?.placeholder}
                     value={editing?.system || ""}
                     onChange={(e) =>
@@ -401,6 +422,7 @@ export default function EngineeringBlock({
                     }
                     className="min-h-[44px]"
                   />
+                  {visibleEditorError && <p id="system-name-error" role="alert" className="text-sm text-destructive">{visibleEditorError}</p>}
 
                   {/* Быстрые шаблоны из ENGINEERING_OPTIONS */}
                   {currentTemplates.length > 0 && (
