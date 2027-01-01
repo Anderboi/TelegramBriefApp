@@ -1,5 +1,7 @@
 "use client";
 
+import { getRoomEquipmentContext } from "@/lib/brief-room-context";
+
 import { useMemo, useCallback, useState } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
@@ -441,7 +443,7 @@ export default function EquipmentBlock({
                         </div>
                       )}
                       </>}
-                      {activeRoom && <RoomRecommendations name={activeRoom.name} details={currentRoom.details} equipment={equipmentList} residents={drafts.residentsData ?? residentsData} roomNames={premisesData?.rooms.map(room=>room.name)}/>}
+                      {activeRoom && <RoomRecommendations name={activeRoom.name} details={currentRoom.details} equipment={getRoomEquipmentContext(activeRoom, [currentRoom]).equipment} residents={drafts.residentsData ?? residentsData} roomNames={premisesData?.rooms.map(room=>room.name)}/>}
                     </AccordionContent>
                   </AccordionItem>
                 );

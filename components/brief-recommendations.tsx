@@ -5,12 +5,13 @@ import { ChevronLeft, ChevronRight, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getBriefRecommendations, resolveRecommendationIndex } from "@/lib/recommendations";
 import type { NavigationState } from "@/lib/brief-navigation";
+import type { Recommendation } from "@/lib/recommendations/types";
 
-type Props = { state: NavigationState; step: number; fallback: { question: string; explanation: string } };
+type Props = { state: NavigationState; step: number; fallback: { question: string; explanation: string }; recommendations?: readonly Recommendation[] };
 
-export function BriefRecommendations({ state, step, fallback }: Props) {
+export function BriefRecommendations({ state, step, fallback, recommendations }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const tips = getBriefRecommendations(state, step);
+  const tips = recommendations ?? getBriefRecommendations(state, step);
   const index = resolveRecommendationIndex(tips, selectedId);
   const tip = tips[index];
   return (

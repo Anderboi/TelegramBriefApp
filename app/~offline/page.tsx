@@ -7,8 +7,8 @@ export const metadata = {
 // Данные формы при этом не теряются — они лежат в localStorage.
 export default function OfflinePage() {
   return (
-    <main className="pt-10 md:pt-20 pb-24 md:pb-28 min-h-screen bg-gray-100 flex flex-col justify-start items-center m-auto px-4 md:px-6 max-w-md text-center">
-      <h1 className="mb-4 text-2xl font-extrabold tracking-tight text-foreground">
+    <main className="pt-10 md:pt-20 pb-24 md:pb-28 min-h-screen bg-background flex flex-col justify-start items-center m-auto px-4 md:px-6 max-w-md text-center">
+      <h1 className="mb-4 text-2xl font-medium tracking-tight text-foreground">
         Нет подключения
       </h1>
       <p className="text-sm text-muted-foreground text-balance">
@@ -17,7 +17,7 @@ export default function OfflinePage() {
         заполнение ТЗ будет доступно без интернета.
       </p>
       <p className="mt-6 text-sm text-muted-foreground text-balance">
-        Введённые ранее данные сохранены на вашем устройстве.
+        Ранее успешно сохранённые ответы остаются на устройстве. Восстановите подключение и обновите страницу, чтобы продолжить.
       </p>
     </main>
   );

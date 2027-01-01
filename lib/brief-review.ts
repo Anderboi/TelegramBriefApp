@@ -1,4 +1,5 @@
 import { getContentProgress, type ContentProgressState, type ContentTopic } from './brief-content-progress.ts';
+import { getRoomEquipmentContext } from './brief-room-context.ts';
 import { hasRoomDetails, roomDetailSummary, type RoomDetails } from './room-details.ts';
 import { engineeringSystemKeys, type EngineeringCategory, type EngineeringNeeds } from './engineering-options.ts';
 
@@ -75,13 +76,8 @@ export function buildBriefReview(state: ReviewState, supplied: ReviewRows = {}, 
   }
   const equipmentGroups = confirmed.equipmentData?.rooms ?? [];
   for (const room of rooms) {
-    const matches = equipmentGroups.filter(g => g.room_id === room.roomId);
-    const details = matches.find(g => g.details !== undefined)?.details;
-    const items = matches.flatMap(g => g.equipment);
-    const ids = new Set(items.map(item => item.id));
-    // Old portable files can carry items inside premises. Review unique legacy items too.
-    const legacy = (room.equipment ?? []).filter(item => !ids.has(item.id));
-    const rows = [...roomDetailSummary(details, room.area), ...items.map(equipmentRow), ...legacy.map(equipmentRow)];
+    const { details, equipment } = getRoomEquipmentContext(room, equipmentGroups);
+    const rows = [...roomDetailSummary(details, room.area), ...equipment.map(equipmentRow)];
     byStep[6].push(group(`room.${room.roomId}`, active.get(room.roomId)!.label, rows));
   }
   equipmentGroups.forEach((g, index) => {

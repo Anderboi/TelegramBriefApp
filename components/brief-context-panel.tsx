@@ -55,7 +55,7 @@ export function BriefContextPanel({ state, step }: { state: NavigationState; ste
         <ChevronDown aria-hidden="true" strokeWidth={1.75} className={cn("size-4 shrink-0", expanded && "rotate-180")} />
       </Button>
       <div id={contentId} className={cn(!expanded && "hidden xl:block")}>
-        <BriefRecommendations key={step} state={state} step={step} fallback={context} />
+        <BriefRecommendations key={step} state={state} step={step} fallback={context} recommendations={tips} />
       </div>
     </aside>
   );

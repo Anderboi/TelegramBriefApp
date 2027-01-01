@@ -1,5 +1,7 @@
 "use client";
 
+import { getRoomEquipmentContext } from "@/lib/brief-room-context";
+
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useBriefForm } from "@/lib/hooks/useBriefForm";
@@ -107,6 +109,10 @@ export default function EngineeringBlock({
   const object = drafts.commonData ?? commonData;
   const residents = drafts.residentsData ?? residentsData;
   const equipment = drafts.equipmentData ?? equipmentData;
+  const equipmentRooms = availableRooms.map(room => ({
+    room_id: room.roomId,
+    ...getRoomEquipmentContext(room, equipment?.rooms ?? []),
+  }));
   const [systemsOpen, setSystemsOpen] = useState(() =>
     useBriefStore.getState().editorDraft?.section === "engineeringData" ||
     engineeringSystemKeys.some(key => Boolean(form.getValues(key)?.length))
@@ -272,7 +278,7 @@ export default function EngineeringBlock({
         <BriefBlockMain title="Инженерные системы">
           <EngineeringNeedsFields needs={needs} context={{
             objectType: object?.objectType, condition: object?.condition,
-            habits: residents?.habits, rooms: availableRooms, equipmentRooms: equipment?.rooms,
+            habits: residents?.habits, rooms: availableRooms, equipmentRooms,
           }} onChange={next=>form.setValue("needs", next, {shouldDirty:true, shouldValidate:true})}/>
           <details className="mt-4 rounded-lg border border-border bg-card px-3 sm:px-4" open={systemsOpen} onToggle={event=>setSystemsOpen(event.currentTarget.open)}>
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">Конкретные системы (если уже знаете)</summary>

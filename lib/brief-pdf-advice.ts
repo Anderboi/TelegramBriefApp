@@ -4,6 +4,7 @@ import { getBriefRecommendations } from './recommendations';
 import { roomRecommendations } from './recommendations/room';
 import { engineeringRecommendations } from './engineering-recommendations';
 import { getBriefContext } from './brief-context';
+import { getRoomEquipmentContext } from './brief-room-context';
 
 /** Reuse the existing local recommendation providers; never mix advice into answers. */
 export function confirmedPdfAdvice(state: ConfirmedBriefState): PdfAdvice[] {
@@ -20,13 +21,10 @@ export function confirmedPdfAdvice(state: ConfirmedBriefState): PdfAdvice[] {
   const rooms = (state.premisesData?.rooms ?? []).filter(room => room.name.trim());
   const groups = state.equipmentData?.rooms ?? [];
   const label = (room: typeof rooms[number]) => `${room.order}. ${room.name.trim()}`;
+  const roomNames = rooms.map(room => room.name);
   const activeGroups = rooms.map(room => {
-    const matches = groups.filter(group => group.room_id === room.roomId);
-    const details = matches.find(group => group.details !== undefined)?.details;
-    const equipment = matches.flatMap(group => group.equipment);
-    const ids = new Set(equipment.map(item => item.id));
-    equipment.push(...(room.equipment ?? []).filter(item => !ids.has(item.id)));
-    result.push(...roomRecommendations({ name: room.name, details, equipment, residents: state.residentsData, roomNames: rooms.map(r => r.name) }).map(tip => ({ ...tip, step: 7, scopes: [label(room)] })));
+    const { details, equipment } = getRoomEquipmentContext(room, groups);
+    result.push(...roomRecommendations({ name: room.name, details, equipment, residents: state.residentsData, roomNames }).map(tip => ({ ...tip, step: 7, scopes: [label(room)] })));
     return { room_id: room.roomId, details, equipment };
   });
   const tips = engineeringRecommendations({ objectType: state.commonData?.objectType, condition: state.commonData?.condition, habits: state.residentsData?.habits, rooms, equipmentRooms: activeGroups }, state.engineeringData?.needs);

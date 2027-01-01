@@ -17,13 +17,13 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Minimal Brief",
+  title: "21·11 Brief",
   description: "Создание технического задания и загрузка в PDF",
-  applicationName: "Minimal Brief",
+  applicationName: "21·11 Brief",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Minimal Brief",
+    title: "21·11 Brief",
   },
   formatDetection: {
     telephone: false,

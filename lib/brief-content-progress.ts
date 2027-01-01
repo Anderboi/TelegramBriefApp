@@ -1,11 +1,12 @@
 import { readRoomArea, roomAreaError, roomAreaLabel, hasRoomDetails, type RoomDetails } from './room-details.ts';
+import { getRoomEquipmentContext } from './brief-room-context.ts';
 import { engineeringGroups, engineeringSystemKeys, type EngineeringNeeds, type EngineeringCategory } from './engineering-options.ts';
 
 // The indicator measures themes addressed, NOT completeness of all optional fields.
 // Structural read-only inputs accept both saved answers and RHF drafts without a
 // dependency on React, Zustand or Zod. No state is written by this module.
 type Text = string | undefined;
-type Room = { roomId: string; name: string; area?: number };
+type Room = { roomId: string; name: string; area?: number; order?: number; equipment?: readonly { id?: string; name: string }[] };
 type Person = { height?: number | null; heightInput?: string };
 type Child = { age?: number | null; ageInput?: string };
 type ObjectAnswers = { objectType?: string; condition?: string; purpose?: string; goal?: string; area?: number; areaInput?: string; areaUnknown?: boolean; budget?: string; budgetAmount?: string; timing?: string; startDate?: string; finalDate?: string };
@@ -155,14 +156,13 @@ export function getContentProgress(state: ContentProgressState, step: number): C
       const active = rooms.filter(room => text(room.name));
       const activeIds = new Set(rooms.map(room => room.roomId));
       active.forEach((room, index) => {
-        const group = groups.find(g => g.room_id === room.roomId);
-        const d = group?.details;
-        const scope = `${index + 1}. ${room.name.trim()}`;
+        const { details: d, equipment } = getRoomEquipmentContext(room, groups);
+        const scope = `${room.order ?? index + 1}. ${room.name.trim()}`;
         const prefix = `room.${room.roomId}`;
         add(`${prefix}.area`, 'Площадь', roomAreaError(d) ? 'clarify' : status(Boolean(roomAreaLabel(d,room.area))), scope);
         add(`${prefix}.scenarios`, 'Сценарии использования', status(selected(d?.scenarios)), scope);
         add(`${prefix}.storage`, 'Хранение', status(selected(d?.storage)), scope);
-        add(`${prefix}.items`, 'Предметы и пожелания', status(Boolean(group?.equipment?.some(item => text(item.name))) || anyText(d?.existing,d?.notes)), scope);
+        add(`${prefix}.items`, 'Предметы и пожелания', status(equipment.some(item => text(item.name)) || anyText(d?.existing,d?.notes)), scope);
       });
       // A removed room's data is still saved, but not an answer for an active room.
       if (groups.some(g => !activeIds.has(g.room_id) && (hasRoomDetails(g.details) || g.equipment?.some(item => text(item.name))))) {

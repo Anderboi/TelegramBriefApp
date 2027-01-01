@@ -6,13 +6,13 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Balans Design Brief",
-    short_name: "Design Brief",
+    name: "21·11 Brief",
+    short_name: "21·11 Brief",
     description: "Техническое задание на разработку дизайн-проекта",
     start_url: "/",
     display: "standalone", // Убирает интерфейс браузера, делает приложение похожим на нативное
-    background_color: "#f3f4f6", // Цвет из вашего tailwind bg-gray-100
-    theme_color: "#ffffff",
+    background_color: "#EAECE3",
+    theme_color: "#EAECE3",
     icons: [
       {
         src: "/icon-192x192.png",
