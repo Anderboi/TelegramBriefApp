@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Lightbulb, X } from "lucide-react";
+import { Check, Lightbulb, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SectionRecap } from "@/lib/brief-section-recap";
 
@@ -28,13 +28,14 @@ export function BriefSectionRecap({ recap, onDismiss }: { recap: SectionRecap; o
           <X aria-hidden="true" strokeWidth={1.75} className="size-4" />
         </Button>
       </div>
-      <div className="mt-3 flex gap-2 border-t border-border pt-3">
-        <Lightbulb aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium">{recap.insight.title}</p>
-          <p className="text-sm leading-relaxed text-muted-foreground">{recap.insight.text}</p>
-        </div>
-      </div>
+      <details className="group mt-2 border-t border-border">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
+          <Lightbulb aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1">{recap.insight.title}</span>
+          <ChevronDown aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-muted-foreground group-open:rotate-180" />
+        </summary>
+        <p className="pl-6 pb-2 text-sm leading-relaxed text-muted-foreground">{recap.insight.text}</p>
+      </details>
     </aside>
   );
 }

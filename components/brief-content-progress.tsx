@@ -1,14 +1,14 @@
 "use client";
 
 import { CheckCircle2, Circle, CircleDot, ChevronDown } from "lucide-react";
-import { getContentProgress, type ContentProgressState, type TopicStatus } from "@/lib/brief-content-progress";
+import { getContentProgress, type ContentProgress, type ContentProgressState, type TopicStatus } from "@/lib/brief-content-progress";
 
 const statusLabel: Record<TopicStatus, string> = {
   answered: "Описано", clarify: "К уточнению", empty: "Пока нет ответа",
 };
 
-export function BriefContentProgress({ state, step }: { state: ContentProgressState; step: number }) {
-  const progress = getContentProgress(state, step);
+export function BriefContentProgress({ state, step, progress: supplied }: { state: ContentProgressState; step: number; progress?: ContentProgress }) {
+  const progress = supplied ?? getContentProgress(state, step);
   if (!progress.total) return null;
   const { answered, addressed, clarify, total } = progress;
   return <details className="group min-w-0 rounded-lg border border-border bg-card px-3 xl:px-5">

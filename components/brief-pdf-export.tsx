@@ -18,7 +18,7 @@ export function BriefPDFExport({ commonData, residentsData, premisesData, interi
   const date = generatedAt ? `${generatedAt.getFullYear()}-${String(generatedAt.getMonth() + 1).padStart(2, '0')}-${String(generatedAt.getDate()).padStart(2, '0')}` : '';
   const fileName = `brief_${date}${mode === 'extended' ? '_extended' : ''}.pdf`;
   return <section aria-label="Экспорт технического задания" className="space-y-3 rounded-lg border border-border bg-card p-4">
-    <h3 className="text-base font-medium">Скачать техническое задание</h3>
+    <h3 id="brief-pdf-export-title" tabIndex={-1} className="scroll-mt-4 text-base font-medium">Скачать техническое задание</h3>
     <fieldset className="space-y-2">
       <legend className="mb-1 text-sm font-medium">Вариант документа</legend>
       {([

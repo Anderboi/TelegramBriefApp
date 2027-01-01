@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { SUMMARY_STEP, TOTAL_STEPS, type getNavigationState } from "@/lib/brief-navigation";
 
-const labels = ["Объект", "Образ жизни", "Помещения", "Образ интерьера", "Планировка и демонтаж", "Отделка", "Наполнение", "Инженерия"] as const;
+import { BRIEF_STEP_LABELS as labels } from "@/lib/brief-step-labels";
 
 interface ProgressBarProps {
   step: number;
@@ -32,7 +32,7 @@ export function ProgressBar({ step, navigation, onStepClick, disabled = false }:
   }, [step]);
 
   return (
-    <nav aria-label="Разделы технического задания" className="mb-6 w-full min-w-0 space-y-2 sm:mb-8">
+    <nav aria-label="Разделы технического задания" className="mb-4 w-full min-w-0 space-y-2 sm:mb-8">
       <ol ref={sequence} className="grid grid-cols-[repeat(8,minmax(44px,1fr))] gap-1 overflow-x-auto p-1 sm:gap-2">
         {steps.map((item) => {
           const label = labels[item.id - 1];

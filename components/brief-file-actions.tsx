@@ -40,14 +40,28 @@ export function BriefExportButton({ disabled = false }: { disabled?: boolean }) 
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="space-y-1">
-      <Button type="button" variant="outline" className="min-h-11 w-full" disabled={disabled} onClick={() => {
-        setError(null);
-        try { downloadBrief(); } catch (err) { setError(errorMessage(err)); }
-      }}>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11 h-auto w-full min-w-0 whitespace-normal py-2"
+        disabled={disabled}
+        onClick={() => {
+          setError(null);
+          try {
+            downloadBrief();
+          } catch (err) {
+            setError(errorMessage(err));
+          }
+        }}
+      >
         <Download aria-hidden="true" strokeWidth={1.75} className="size-4" />
         Сохранить черновик
       </Button>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -106,17 +120,42 @@ export function BriefFileActions({ onImported, onRecoveryRequired, onImportError
 
   return (
     <section aria-label="Файлы технического задания" className="mb-4 space-y-2">
-      <div className={showExport ? "grid grid-cols-1 gap-2 sm:grid-cols-2" : "grid gap-2"}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-2">
         {showExport && <BriefExportButton disabled={busy || disabled} />}
-        <Button type="button" variant="outline" className="min-h-11 w-full" disabled={busy || disabled || storageError} onClick={() => input.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 h-auto w-full min-w-0 whitespace-normal py-2"
+          disabled={busy || disabled || storageError}
+          onClick={() => input.current?.click()}
+        >
           <Upload aria-hidden="true" strokeWidth={1.75} className="size-4" />
           {busy ? "Проверяем файл…" : "Открыть черновик"}
         </Button>
       </div>
-      <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={openFile} disabled={busy || disabled || storageError} aria-label="Выбрать файл Brief" />
-      <p className="text-xs text-muted-foreground">Файл .brief.json позволяет продолжить заполнение на другом устройстве. Он не отправляется на сервер.</p>
-      {storageError && <p className="text-xs text-muted-foreground">Открытие другого файла недоступно до успешного сохранения текущего ТЗ.</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={openFile}
+        disabled={busy || disabled || storageError}
+        aria-label="Выбрать файл Brief"
+      />
+      <p className="text-xs text-muted-foreground">
+        Файл .brief.json позволяет продолжить заполнение на другом устройстве.
+        Он не отправляется на сервер.
+      </p>
+      {storageError && (
+        <p className="text-xs text-muted-foreground">
+          Открытие другого файла недоступно до успешного сохранения текущего ТЗ.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

@@ -3,7 +3,9 @@ import { getRoomEquipmentContext } from './brief-room-context.ts';
 import { hasRoomDetails, roomDetailSummary, type RoomDetails } from './room-details.ts';
 import { engineeringSystemKeys, type EngineeringCategory, type EngineeringNeeds } from './engineering-options.ts';
 
-export const REVIEW_SECTIONS = ['Объект', 'Образ жизни', 'Помещения', 'Образ интерьера', 'Планировка и демонтаж', 'Отделка', 'Наполнение', 'Инженерия'] as const;
+import { BRIEF_STEP_LABELS } from './brief-step-labels.ts';
+
+export const REVIEW_SECTIONS = BRIEF_STEP_LABELS;
 export type ReviewDetail = { label: string; value: string; kind?: 'url' };
 export type ReviewRow = { label: string; value: string; equipmentDetails?: ReviewDetail[] };
 export type ReviewGroup = { id: string; title?: string; rows: ReviewRow[] };
